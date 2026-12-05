@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng xếp hạng · Kiểm tra giữa kỳ I · Chấm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Be+Vietnam+Pro:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=STIX+Two+Text:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#" aria-label="Chấm, trang chủ"><span class="brand-ring" aria-hidden="true"></span><b>Chấm</b></a>
+  <nav class="nav" aria-label="Chính">
+    <a href="#">Bài tập</a>
+    <a href="#">Bài nộp</a>
+    <a href="#" aria-current="page">Contest</a>
+    <a href="#">Bảng xếp hạng</a>
+  </nav>
+  <div class="top-right">
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><span>Tìm bài theo tên hoặc mã</span><kbd>/</kbd></label>
+    <span class="avatar" title="Nguyễn Minh Anh">MA</span>
+    <button class="btn btn-ghost menu-btn" aria-label="Mở menu"><svg class="i"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<!-- contest strip: live ICPC / empty -->
+<div class="contest always st st-icpc st-empty" role="region" aria-label="Contest đang diễn ra">
+  <div class="contest-name"><b>Kiểm tra giữa kỳ I</b><span>Lớp 11A2 · ICPC</span></div>
+  <ol class="cline st st-icpc" aria-label="Các bài trong contest">
+    <li class="cstop solved"><a href="problem.html" aria-label="A · Đã giải" title="A · Đã giải">A</a></li>
+    <li class="cstop tried"><a href="problem.html" aria-label="B · Sai 2 lần" title="B · Sai 2 lần" data-n="2">B</a></li>
+    <li class="cstop pend"><a href="problem.html" aria-label="C · Đang chấm" title="C · Đang chấm">C</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="D · Chưa nộp" title="D · Chưa nộp">D</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="E · Chưa nộp" title="E · Chưa nộp">E</a></li>
+  </ol>
+  <ol class="cline st st-empty" aria-label="Các bài trong contest">
+    <li class="cstop"><a href="problem.html" aria-label="A · Chưa nộp" title="A · Chưa nộp">A</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="B · Chưa nộp" title="B · Chưa nộp">B</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="C · Chưa nộp" title="C · Chưa nộp">C</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="D · Chưa nộp" title="D · Chưa nộp">D</a></li>
+    <li class="cstop"><a href="problem.html" aria-label="E · Chưa nộp" title="E · Chưa nộp">E</a></li>
+  </ol>
+  <div class="contest-clock"><svg class="i"><use href="#i-clock"/></svg>Còn lại <b class="st st-icpc">01:12:45</b><b class="st st-empty">02:58:10</b></div>
+</div>
+<!-- contest strip: finished IOI -->
+<div class="contest always st st-ioi" role="region" aria-label="Contest đã kết thúc">
+  <div class="contest-name"><b>Luyện tập tuần 12</b><span>Lớp 11A2 · IOI</span></div>
+  <ol class="cline" aria-label="Các bài trong contest">
+    <li class="cstop solved"><a href="problem.html" aria-label="A · 100 điểm" title="A · 100 điểm">A</a></li>
+    <li class="cstop solved"><a href="problem.html" aria-label="B · 100 điểm" title="B · 100 điểm">B</a></li>
+    <li class="cstop tried"><a href="problem.html" aria-label="C · 40 điểm" title="C · 40 điểm" data-n="40">C</a></li>
+    <li class="cstop tried"><a href="problem.html" aria-label="D · 40 điểm" title="D · 40 điểm" data-n="40">D</a></li>
+    <li class="cstop tried"><a href="problem.html" aria-label="E · 0 điểm" title="E · 0 điểm" data-n="0">E</a></li>
+  </ol>
+  <div class="contest-clock"><svg class="i"><use href="#i-flag"/></svg>Đã kết thúc <b>16:30</b></div>
+</div>
+
+<main class="board-page">
+  <header class="board-head">
+    <div>
+      <div class="crumb"><a href="#">Contest</a> / <span class="st st-icpc st-empty">Kiểm tra giữa kỳ I</span><span class="st st-ioi">Luyện tập tuần 12</span></div>
+      <h1>Bảng xếp hạng</h1>
+      <p class="facts">
+        <span class="st st-icpc st-empty">ICPC · 5 bài · <b>38</b> thí sinh · 13:30–16:30, 05/12/2026</span>
+        <span class="st st-ioi">IOI · 5 bài · <b>38</b> thí sinh · 14:00–16:30, 28/11/2026</span>
+      </p>
+    </div>
+    <div class="board-state">
+      <span class="live st st-icpc st-empty"><span class="pulse-dot" aria-hidden="true"></span>Cập nhật trực tiếp</span>
+      <span class="final st st-ioi">Kết quả cuối cùng</span>
+      <span class="me-pos st st-icpc">Bạn đang hạng <b>9</b></span>
+      <span class="me-pos st st-ioi">Bạn xếp hạng <b>4</b></span>
+    </div>
+  </header>
+
+  <p class="legend st st-icpc st-empty">
+    <span><span class="ck ok mini" aria-hidden="true"><b>+1</b></span>Đúng, sau 1 lần sai · giờ giải tính từ lúc bắt đầu</span>
+    <span><span class="ck ok first mini" aria-hidden="true"><b>+</b></span>Giải đầu tiên</span>
+    <span><span class="ck no mini" aria-hidden="true"><b>−2</b></span>Chưa đúng, sai 2 lần</span>
+    <span><span class="ck pend mini" aria-hidden="true"><b>?</b></span>Đang chấm</span>
+    <span class="rule">Phạt = phút giải + 20 phút mỗi lần sai trước đó, chỉ tính bài đã giải.</span>
+  </p>
+  <p class="legend st st-ioi">
+    <span>Mỗi bài 100 điểm, lấy lần nộp điểm cao nhất. Ô trống: chưa nộp.</span>
+    <span class="rule">Dưới chữ cái: số người đủ điểm / số người đã nộp.</span>
+  </p>
+
+  <!-- ICPC live -->
+  <div class="board-wrap st st-icpc">
+    <table class="board icpc">
+      <caption class="sr">Bảng xếp hạng ICPC, cập nhật trực tiếp. Dưới chữ cái mỗi bài: số người giải đúng / số người đã nộp.</caption>
+          <thead><tr>
+            <th scope="col" class="rk">Hạng</th>
+            <th scope="col" class="who">Thí sinh</th>
+            <th scope="col" class="tot">Giải</th>
+            <th scope="col" class="pen">Phạt</th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài A">A</a><span>13 / 15</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài B">B</a><span>5 / 9</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài C">C</a><span>5 / 7</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài D">D</a><span>1 / 3</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài E">E</a><span>0 / 1</span></th>
+          </tr></thead>
+      <tbody>
+          <tr>
+            <td class="rk">1</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">GB</span><span class="nm">Trần Gia Bảo</span></th>
+            <td class="tot">4</td>
+            <td class="pen">253</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 9"><b aria-hidden="true">+</b><span aria-hidden="true">0:09</span><span class="sr">Bài A: đúng ở phút 9</span></span></td><td class="cell"><span class="ck ok" title="Bài B: đúng ở phút 31, sau 1 lần sai"><b aria-hidden="true">+1</b><span aria-hidden="true">0:31</span><span class="sr">Bài B: đúng ở phút 31, sau 1 lần sai</span></span></td><td class="cell"><span class="ck ok" title="Bài C: đúng ở phút 58"><b aria-hidden="true">+</b><span aria-hidden="true">0:58</span><span class="sr">Bài C: đúng ở phút 58</span></span></td><td class="cell"><span class="ck ok first" title="Bài D: đúng ở phút 95, sau 2 lần sai, giải đầu tiên"><b aria-hidden="true">+2</b><span aria-hidden="true">1:35</span><span class="sr">Bài D: đúng ở phút 95, sau 2 lần sai, giải đầu tiên</span></span></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">2</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">KL</span><span class="nm">Lê Khánh Linh</span></th>
+            <td class="tot">3</td>
+            <td class="pen">144</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 12"><b aria-hidden="true">+</b><span aria-hidden="true">0:12</span><span class="sr">Bài A: đúng ở phút 12</span></span></td><td class="cell"><span class="ck ok" title="Bài B: đúng ở phút 40"><b aria-hidden="true">+</b><span aria-hidden="true">0:40</span><span class="sr">Bài B: đúng ở phút 40</span></span></td><td class="cell"><span class="ck ok" title="Bài C: đúng ở phút 72, sau 1 lần sai"><b aria-hidden="true">+1</b><span aria-hidden="true">1:12</span><span class="sr">Bài C: đúng ở phút 72, sau 1 lần sai</span></span></td><td class="cell"><span class="ck no" title="Bài D: chưa đúng, sai 1 lần"><b aria-hidden="true">−1</b><span class="sr">Bài D: chưa đúng, sai 1 lần</span></span></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">3</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">ĐH</span><span class="nm">Phạm Đức Huy</span></th>
+            <td class="tot">3</td>
+            <td class="pen">149</td>
+            <td class="cell"><span class="ck ok first" title="Bài A: đúng ở phút 7, giải đầu tiên"><b aria-hidden="true">+</b><span aria-hidden="true">0:07</span><span class="sr">Bài A: đúng ở phút 7, giải đầu tiên</span></span></td><td class="cell"><span class="ck ok" title="Bài B: đúng ở phút 52"><b aria-hidden="true">+</b><span aria-hidden="true">0:52</span><span class="sr">Bài B: đúng ở phút 52</span></span></td><td class="cell"><span class="ck ok" title="Bài C: đúng ở phút 90"><b aria-hidden="true">+</b><span aria-hidden="true">1:30</span><span class="sr">Bài C: đúng ở phút 90</span></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">4</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TN</span><span class="nm">Võ Thảo Nguyên</span></th>
+            <td class="tot">2</td>
+            <td class="pen">59</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 15"><b aria-hidden="true">+</b><span aria-hidden="true">0:15</span><span class="sr">Bài A: đúng ở phút 15</span></span></td><td class="cell"><span class="ck no" title="Bài B: chưa đúng, sai 3 lần"><b aria-hidden="true">−3</b><span class="sr">Bài B: chưa đúng, sai 3 lần</span></span></td><td class="cell"><span class="ck ok first" title="Bài C: đúng ở phút 44, giải đầu tiên"><b aria-hidden="true">+</b><span aria-hidden="true">0:44</span><span class="sr">Bài C: đúng ở phút 44, giải đầu tiên</span></span></td><td class="cell"><span class="ck pend" title="Bài D: đang chấm"><b aria-hidden="true">?</b><span aria-hidden="true">đang chấm</span><span class="sr">Bài D: đang chấm</span></span></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">5</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MQ</span><span class="nm">Đỗ Minh Quân</span></th>
+            <td class="tot">2</td>
+            <td class="pen">65</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 20, sau 1 lần sai"><b aria-hidden="true">+1</b><span aria-hidden="true">0:20</span><span class="sr">Bài A: đúng ở phút 20, sau 1 lần sai</span></span></td><td class="cell"><span class="ck ok first" title="Bài B: đúng ở phút 25, giải đầu tiên"><b aria-hidden="true">+</b><span aria-hidden="true">0:25</span><span class="sr">Bài B: đúng ở phút 25, giải đầu tiên</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">5</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">BN</span><span class="nm">Hoàng Bảo Ngọc</span></th>
+            <td class="tot">2</td>
+            <td class="pen">65</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 22"><b aria-hidden="true">+</b><span aria-hidden="true">0:22</span><span class="sr">Bài A: đúng ở phút 22</span></span></td><td class="cell"><span class="ck ok" title="Bài B: đúng ở phút 43"><b aria-hidden="true">+</b><span aria-hidden="true">0:43</span><span class="sr">Bài B: đúng ở phút 43</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">7</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TK</span><span class="nm">Bùi Tuấn Kiệt</span></th>
+            <td class="tot">2</td>
+            <td class="pen">135</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 30"><b aria-hidden="true">+</b><span aria-hidden="true">0:30</span><span class="sr">Bài A: đúng ở phút 30</span></span></td><td class="cell"></td><td class="cell"><span class="ck ok" title="Bài C: đúng ở phút 65, sau 2 lần sai"><b aria-hidden="true">+2</b><span aria-hidden="true">1:05</span><span class="sr">Bài C: đúng ở phút 65, sau 2 lần sai</span></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">8</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TH</span><span class="nm">Ngô Thanh Hà</span></th>
+            <td class="tot">1</td>
+            <td class="pen">11</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 11"><b aria-hidden="true">+</b><span aria-hidden="true">0:11</span><span class="sr">Bài A: đúng ở phút 11</span></span></td><td class="cell"><span class="ck no" title="Bài B: chưa đúng, sai 1 lần"><b aria-hidden="true">−1</b><span class="sr">Bài B: chưa đúng, sai 1 lần</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr class="me" aria-current="true">
+            <td class="rk">9</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MA</span><span class="nm">Nguyễn Minh Anh<em>bạn</em></span></th>
+            <td class="tot">1</td>
+            <td class="pen">18</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 18"><b aria-hidden="true">+</b><span aria-hidden="true">0:18</span><span class="sr">Bài A: đúng ở phút 18</span></span></td><td class="cell"><span class="ck no" title="Bài B: chưa đúng, sai 2 lần"><b aria-hidden="true">−2</b><span class="sr">Bài B: chưa đúng, sai 2 lần</span></span></td><td class="cell"><span class="ck pend" title="Bài C: đang chấm"><b aria-hidden="true">?</b><span aria-hidden="true">đang chấm</span><span class="sr">Bài C: đang chấm</span></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">10</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">QV</span><span class="nm">Đặng Quốc Việt</span></th>
+            <td class="tot">1</td>
+            <td class="pen">36</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 16, sau 1 lần sai"><b aria-hidden="true">+1</b><span aria-hidden="true">0:16</span><span class="sr">Bài A: đúng ở phút 16, sau 1 lần sai</span></span></td><td class="cell"></td><td class="cell"><span class="ck no" title="Bài C: chưa đúng, sai 2 lần"><b aria-hidden="true">−2</b><span class="sr">Bài C: chưa đúng, sai 2 lần</span></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">11</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MP</span><span class="nm">Trịnh Mai Phương</span></th>
+            <td class="tot">1</td>
+            <td class="pen">41</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 41"><b aria-hidden="true">+</b><span aria-hidden="true">0:41</span><span class="sr">Bài A: đúng ở phút 41</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"><span class="ck no" title="Bài E: chưa đúng, sai 1 lần"><b aria-hidden="true">−1</b><span class="sr">Bài E: chưa đúng, sai 1 lần</span></span></td>
+          </tr>
+          <tr>
+            <td class="rk">12</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TT</span><span class="nm">Phan Thu Trang</span></th>
+            <td class="tot">1</td>
+            <td class="pen">80</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 80"><b aria-hidden="true">+</b><span aria-hidden="true">1:20</span><span class="sr">Bài A: đúng ở phút 80</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">13</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">GH</span><span class="nm">Lý Gia Hưng</span></th>
+            <td class="tot">1</td>
+            <td class="pen">122</td>
+            <td class="cell"><span class="ck ok" title="Bài A: đúng ở phút 62, sau 3 lần sai"><b aria-hidden="true">+3</b><span aria-hidden="true">1:02</span><span class="sr">Bài A: đúng ở phút 62, sau 3 lần sai</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">14</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">ĐT</span><span class="nm">Mai Đức Thắng</span></th>
+            <td class="tot">0</td>
+            <td class="pen">0</td>
+            <td class="cell"><span class="ck pend" title="Bài A: đang chấm"><b aria-hidden="true">?</b><span aria-hidden="true">đang chấm</span><span class="sr">Bài A: đang chấm</span></span></td><td class="cell"><span class="ck no" title="Bài B: chưa đúng, sai 1 lần"><b aria-hidden="true">−1</b><span class="sr">Bài B: chưa đúng, sai 1 lần</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">14</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">NÁ</span><span class="nm">Cao Ngọc Ánh</span></th>
+            <td class="tot">0</td>
+            <td class="pen">0</td>
+            <td class="cell"><span class="ck no" title="Bài A: chưa đúng, sai 2 lần"><b aria-hidden="true">−2</b><span class="sr">Bài A: chưa đúng, sai 2 lần</span></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+      </tbody>
+      <tfoot><tr><td colspan="9"><span>23 thí sinh khác chưa nộp bài nào, cùng hạng 14.</span><a class="link" href="#">Hiện tất cả<svg class="i"><use href="#i-down"/></svg></a></td></tr></tfoot>
+    </table>
+  </div>
+
+  <!-- IOI final -->
+  <div class="board-wrap st st-ioi">
+    <table class="board ioi">
+      <caption class="sr">Bảng xếp hạng IOI, kết quả cuối cùng. Dưới chữ cái mỗi bài: số người đủ điểm / số người đã nộp.</caption>
+          <thead><tr>
+            <th scope="col" class="rk">Hạng</th>
+            <th scope="col" class="who">Thí sinh</th>
+            <th scope="col" class="tot">Tổng</th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài A">A</a><span>10 / 12</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài B">B</a><span>6 / 12</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài C">C</a><span>3 / 9</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài D">D</a><span>1 / 6</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài E">E</a><span>0 / 3</span></th>
+          </tr></thead>
+      <tbody>
+          <tr>
+            <td class="rk">1</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">GB</span><span class="nm">Trần Gia Bảo</span></th>
+            <td class="tot">420</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài C: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài D: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài E: 20 điểm"><b>20</b><i style="--w:20%" aria-hidden="true"></i></span></td>
+          </tr>
+          <tr>
+            <td class="rk">2</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">ĐH</span><span class="nm">Phạm Đức Huy</span></th>
+            <td class="tot">400</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài C: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài D: 60 điểm"><b>60</b><i style="--w:60%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài E: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td>
+          </tr>
+          <tr>
+            <td class="rk">3</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">KL</span><span class="nm">Lê Khánh Linh</span></th>
+            <td class="tot">300</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài C: 60 điểm"><b>60</b><i style="--w:60%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài D: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"></td>
+          </tr>
+          <tr class="me" aria-current="true">
+            <td class="rk">4</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MA</span><span class="nm">Nguyễn Minh Anh<em>bạn</em></span></th>
+            <td class="tot">280</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài C: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài D: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt zero" title="Bài E: 0 điểm"><b>0</b><i style="--w:0%" aria-hidden="true"></i></span></td>
+          </tr>
+          <tr>
+            <td class="rk">5</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TN</span><span class="nm">Võ Thảo Nguyên</span></th>
+            <td class="tot">260</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài B: 60 điểm"><b>60</b><i style="--w:60%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài C: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt zero" title="Bài D: 0 điểm"><b>0</b><i style="--w:0%" aria-hidden="true"></i></span></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">6</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MQ</span><span class="nm">Đỗ Minh Quân</span></th>
+            <td class="tot">240</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài C: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">7</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">BN</span><span class="nm">Hoàng Bảo Ngọc</span></th>
+            <td class="tot">220</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài B: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài C: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài D: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">8</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TK</span><span class="nm">Bùi Tuấn Kiệt</span></th>
+            <td class="tot">200</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt full" title="Bài B: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt zero" title="Bài C: 0 điểm"><b>0</b><i style="--w:0%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">9</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TH</span><span class="nm">Ngô Thanh Hà</span></th>
+            <td class="tot">160</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài B: 60 điểm"><b>60</b><i style="--w:60%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">10</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">QV</span><span class="nm">Đặng Quốc Việt</span></th>
+            <td class="tot">140</td>
+            <td class="cell"><span class="pt part" title="Bài A: 60 điểm"><b>60</b><i style="--w:60%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài B: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài C: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">11</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">MP</span><span class="nm">Trịnh Mai Phương</span></th>
+            <td class="tot">100</td>
+            <td class="cell"><span class="pt full" title="Bài A: 100 điểm"><b>100</b><i style="--w:100%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt zero" title="Bài B: 0 điểm"><b>0</b><i style="--w:0%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+          <tr>
+            <td class="rk">12</td>
+            <th scope="row" class="who"><span class="av" aria-hidden="true">TT</span><span class="nm">Phan Thu Trang</span></th>
+            <td class="tot">80</td>
+            <td class="cell"><span class="pt part" title="Bài A: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"><span class="pt part" title="Bài B: 40 điểm"><b>40</b><i style="--w:40%" aria-hidden="true"></i></span></td><td class="cell"></td><td class="cell"></td><td class="cell"></td>
+          </tr>
+      </tbody>
+      <tfoot><tr><td colspan="8"><span>26 thí sinh khác dưới 80 điểm.</span><a class="link" href="#">Hiện tất cả<svg class="i"><use href="#i-down"/></svg></a></td></tr></tfoot>
+    </table>
+  </div>
+
+  <!-- empty: contest just started -->
+  <div class="board-wrap st st-empty">
+    <table class="board icpc">
+      <caption class="sr">Bảng xếp hạng ICPC, chưa có lần nộp nào.</caption>
+          <thead><tr>
+            <th scope="col" class="rk">Hạng</th>
+            <th scope="col" class="who">Thí sinh</th>
+            <th scope="col" class="tot">Giải</th>
+            <th scope="col" class="pen">Phạt</th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài A">A</a><span>0 / 0</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài B">B</a><span>0 / 0</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài C">C</a><span>0 / 0</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài D">D</a><span>0 / 0</span></th>
+            <th scope="col" class="pc"><a href="problem.html" class="pst" aria-label="Bài E">E</a><span>0 / 0</span></th>
+          </tr></thead>
+      <tbody>
+        <tr class="nobody"><td colspan="9">
+          <b>Chưa có ai nộp bài</b>
+          <span>Contest vừa bắt đầu. Bảng xếp hạng sẽ cập nhật ngay khi có lần nộp đầu tiên, 38 thí sinh đang cùng hạng 1.</span>
+          <a class="btn btn-pri" href="problem.html">Vào bài A</a>
+        </td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<form class="mockbar" aria-label="Điều khiển mockup">
+  <span>Mockup · Trạng thái</span>
+  <fieldset>
+    <input type="radio" name="s" id="s-icpc" checked><label for="s-icpc">ICPC đang diễn ra</label>
+    <input type="radio" name="s" id="s-ioi"><label for="s-ioi">IOI đã kết thúc</label>
+    <input type="radio" name="s" id="s-empty"><label for="s-empty">Chưa ai nộp</label>
+  </fieldset>
+  <fieldset>
+    <input type="radio" name="t" id="t-sys" checked><label for="t-sys">Hệ thống</label>
+    <input type="radio" name="t" id="t-light"><label for="t-light">Sáng</label>
+    <input type="radio" name="t" id="t-dark"><label for="t-dark">Tối</label>
+  </fieldset>
+</form>
+</body>
+</html>

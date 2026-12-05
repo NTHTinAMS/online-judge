@@ -1,0 +1,62 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/mockup/problem.html"
+        ],
+        "createdAt": "2026-12-05T01:07:38.224Z",
+        "reason": "Claude triage: fixed-height grid rows and table-like strips align content by row height, not padding; detector misreads them"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/mockup/submission.html"
+        ],
+        "createdAt": "2026-12-05T01:07:38.470Z",
+        "reason": "Claude triage: fixed-height grid rows and table-like strips align content by row height, not padding; detector misreads them"
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "design/mockup/submission.html"
+        ],
+        "createdAt": "2026-12-05T01:07:38.744Z",
+        "reason": "Claude triage: three state variants of the same source code, only one visible at a time"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "design/mockup/problem.html"
+        ],
+        "createdAt": "2026-12-05T01:07:38.991Z",
+        "reason": "Claude triage: dashed line = skipped/arriving track in the transit diagram, carries state"
+      },
+      {
+        "rule": "repeating-stripes-gradient",
+        "value": "*",
+        "files": [
+          "design/mockup/submission.html"
+        ],
+        "createdAt": "2026-12-05T01:07:39.245Z",
+        "reason": "Claude triage: dashed line = skipped/arriving track in the transit diagram, carries state"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "design/mockup/scoreboard.html"
+        ],
+        "createdAt": "2026-12-05T01:34:32.429Z",
+        "reason": "Claude triage: fixed-height verdict chips and table cells centre their text by height and cell padding; the board card insets via cell padding; detector misreads them"
+      }
+    ]
+  }
+}

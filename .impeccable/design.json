@@ -1,0 +1,977 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T01:34:40.525Z",
+  "title": "Design System: Chấm",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Porcelain Ground",
+        "canonical": "#f4f5f8",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 271.4)",
+          "oklch(26.0% 0.004 271.4)",
+          "oklch(37.0% 0.004 271.4)",
+          "oklch(48.0% 0.004 271.4)",
+          "oklch(60.0% 0.004 271.4)",
+          "oklch(72.0% 0.004 271.4)",
+          "oklch(84.0% 0.003 271.4)",
+          "oklch(95.0% 0.001 271.4)"
+        ]
+      },
+      "bg-night": {
+        "role": "neutral",
+        "displayName": "Midnight Enamel",
+        "canonical": "#0b1230",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 270.1)",
+          "oklch(26.0% 0.060 270.1)",
+          "oklch(37.0% 0.060 270.1)",
+          "oklch(48.0% 0.060 270.1)",
+          "oklch(60.0% 0.060 270.1)",
+          "oklch(72.0% 0.060 270.1)",
+          "oklch(84.0% 0.041 270.1)",
+          "oklch(95.0% 0.017 270.1)"
+        ]
+      },
+      "bg-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Porcelain",
+        "canonical": "#fbfbfd",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 286.4)",
+          "oklch(26.0% 0.003 286.4)",
+          "oklch(37.0% 0.003 286.4)",
+          "oklch(48.0% 0.003 286.4)",
+          "oklch(60.0% 0.003 286.4)",
+          "oklch(72.0% 0.003 286.4)",
+          "oklch(84.0% 0.002 286.4)",
+          "oklch(95.0% 0.001 286.4)"
+        ]
+      },
+      "bg-sunk-night": {
+        "role": "neutral",
+        "displayName": "Sunk Midnight",
+        "canonical": "#08102a",
+        "tonalRamp": [
+          "oklch(15.0% 0.035 267.7)",
+          "oklch(26.0% 0.054 267.7)",
+          "oklch(37.0% 0.054 267.7)",
+          "oklch(48.0% 0.054 267.7)",
+          "oklch(60.0% 0.054 267.7)",
+          "oklch(72.0% 0.054 267.7)",
+          "oklch(84.0% 0.037 267.7)",
+          "oklch(95.0% 0.015 267.7)"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "panel-night": {
+        "role": "neutral",
+        "displayName": "Night Panel",
+        "canonical": "#0e1837",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 267.6)",
+          "oklch(26.0% 0.062 267.6)",
+          "oklch(37.0% 0.062 267.6)",
+          "oklch(48.0% 0.062 267.6)",
+          "oklch(60.0% 0.062 267.6)",
+          "oklch(72.0% 0.062 267.6)",
+          "oklch(84.0% 0.042 267.6)",
+          "oklch(95.0% 0.017 267.6)"
+        ]
+      },
+      "raise": {
+        "role": "neutral",
+        "displayName": "Raise",
+        "canonical": "#eceef4",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 271.3)",
+          "oklch(26.0% 0.008 271.3)",
+          "oklch(37.0% 0.008 271.3)",
+          "oklch(48.0% 0.008 271.3)",
+          "oklch(60.0% 0.008 271.3)",
+          "oklch(72.0% 0.008 271.3)",
+          "oklch(84.0% 0.006 271.3)",
+          "oklch(95.0% 0.002 271.3)"
+        ]
+      },
+      "raise-night": {
+        "role": "neutral",
+        "displayName": "Night Raise",
+        "canonical": "#142046",
+        "tonalRamp": [
+          "oklch(15.0% 0.047 267.8)",
+          "oklch(26.0% 0.073 267.8)",
+          "oklch(37.0% 0.073 267.8)",
+          "oklch(48.0% 0.073 267.8)",
+          "oklch(60.0% 0.073 267.8)",
+          "oklch(72.0% 0.073 267.8)",
+          "oklch(84.0% 0.049 267.8)",
+          "oklch(95.0% 0.020 267.8)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e0e3eb",
+        "tonalRamp": [
+          "oklch(15.0% 0.007 269.5)",
+          "oklch(26.0% 0.011 269.5)",
+          "oklch(37.0% 0.011 269.5)",
+          "oklch(48.0% 0.011 269.5)",
+          "oklch(60.0% 0.011 269.5)",
+          "oklch(72.0% 0.011 269.5)",
+          "oklch(84.0% 0.008 269.5)",
+          "oklch(95.0% 0.003 269.5)"
+        ]
+      },
+      "rule-night": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "#1d2a54",
+        "tonalRamp": [
+          "oklch(15.0% 0.050 268.4)",
+          "oklch(26.0% 0.078 268.4)",
+          "oklch(37.0% 0.078 268.4)",
+          "oklch(48.0% 0.078 268.4)",
+          "oklch(60.0% 0.078 268.4)",
+          "oklch(72.0% 0.078 268.4)",
+          "oklch(84.0% 0.053 268.4)",
+          "oklch(95.0% 0.022 268.4)"
+        ]
+      },
+      "rule-2": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#cbd0dd",
+        "tonalRamp": [
+          "oklch(15.0% 0.012 269.1)",
+          "oklch(26.0% 0.019 269.1)",
+          "oklch(37.0% 0.019 269.1)",
+          "oklch(48.0% 0.019 269.1)",
+          "oklch(60.0% 0.019 269.1)",
+          "oklch(72.0% 0.019 269.1)",
+          "oklch(84.0% 0.013 269.1)",
+          "oklch(95.0% 0.005 269.1)"
+        ]
+      },
+      "rule-2-night": {
+        "role": "neutral",
+        "displayName": "Night Strong Hairline",
+        "canonical": "#2b3a6c",
+        "tonalRamp": [
+          "oklch(15.0% 0.057 269.1)",
+          "oklch(26.0% 0.088 269.1)",
+          "oklch(37.0% 0.088 269.1)",
+          "oklch(48.0% 0.088 269.1)",
+          "oklch(60.0% 0.088 269.1)",
+          "oklch(72.0% 0.088 269.1)",
+          "oklch(84.0% 0.060 269.1)",
+          "oklch(95.0% 0.025 269.1)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Midnight Ink",
+        "canonical": "#0b1230",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 270.1)",
+          "oklch(26.0% 0.060 270.1)",
+          "oklch(37.0% 0.060 270.1)",
+          "oklch(48.0% 0.060 270.1)",
+          "oklch(60.0% 0.060 270.1)",
+          "oklch(72.0% 0.060 270.1)",
+          "oklch(84.0% 0.041 270.1)",
+          "oklch(95.0% 0.017 270.1)"
+        ]
+      },
+      "ink-night": {
+        "role": "neutral",
+        "displayName": "Porcelain Ink",
+        "canonical": "#f3f2ec",
+        "tonalRamp": [
+          "oklch(15.0% 0.005 98.9)",
+          "oklch(26.0% 0.008 98.9)",
+          "oklch(37.0% 0.008 98.9)",
+          "oklch(48.0% 0.008 98.9)",
+          "oklch(60.0% 0.008 98.9)",
+          "oklch(72.0% 0.008 98.9)",
+          "oklch(84.0% 0.005 98.9)",
+          "oklch(95.0% 0.002 98.9)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#353e5e",
+        "tonalRamp": [
+          "oklch(15.0% 0.036 271.4)",
+          "oklch(26.0% 0.057 271.4)",
+          "oklch(37.0% 0.057 271.4)",
+          "oklch(48.0% 0.057 271.4)",
+          "oklch(60.0% 0.057 271.4)",
+          "oklch(72.0% 0.057 271.4)",
+          "oklch(84.0% 0.038 271.4)",
+          "oklch(95.0% 0.016 271.4)"
+        ]
+      },
+      "ink-2-night": {
+        "role": "neutral",
+        "displayName": "Ink 2 Night",
+        "canonical": "#c4c9db",
+        "tonalRamp": [
+          "oklch(15.0% 0.016 273.4)",
+          "oklch(26.0% 0.026 273.4)",
+          "oklch(37.0% 0.026 273.4)",
+          "oklch(48.0% 0.026 273.4)",
+          "oklch(60.0% 0.026 273.4)",
+          "oklch(72.0% 0.026 273.4)",
+          "oklch(84.0% 0.017 273.4)",
+          "oklch(95.0% 0.007 273.4)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#5c6584",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 272.0)",
+          "oklch(26.0% 0.051 272.0)",
+          "oklch(37.0% 0.051 272.0)",
+          "oklch(48.0% 0.051 272.0)",
+          "oklch(60.0% 0.051 272.0)",
+          "oklch(72.0% 0.051 272.0)",
+          "oklch(84.0% 0.034 272.0)",
+          "oklch(95.0% 0.014 272.0)"
+        ]
+      },
+      "ink-3-night": {
+        "role": "neutral",
+        "displayName": "Ink 3 Night",
+        "canonical": "#8c95b5",
+        "tonalRamp": [
+          "oklch(15.0% 0.031 272.7)",
+          "oklch(26.0% 0.049 272.7)",
+          "oklch(37.0% 0.049 272.7)",
+          "oklch(48.0% 0.049 272.7)",
+          "oklch(60.0% 0.049 272.7)",
+          "oklch(72.0% 0.049 272.7)",
+          "oklch(84.0% 0.033 272.7)",
+          "oklch(95.0% 0.014 272.7)"
+        ]
+      },
+      "ink-4": {
+        "role": "neutral",
+        "displayName": "Ink 4",
+        "canonical": "#9ba2b9",
+        "tonalRamp": [
+          "oklch(15.0% 0.022 272.1)",
+          "oklch(26.0% 0.034 272.1)",
+          "oklch(37.0% 0.034 272.1)",
+          "oklch(48.0% 0.034 272.1)",
+          "oklch(60.0% 0.034 272.1)",
+          "oklch(72.0% 0.034 272.1)",
+          "oklch(84.0% 0.023 272.1)",
+          "oklch(95.0% 0.010 272.1)"
+        ]
+      },
+      "ink-4-night": {
+        "role": "neutral",
+        "displayName": "Ink 4 Night",
+        "canonical": "#56618c",
+        "tonalRamp": [
+          "oklch(15.0% 0.045 272.7)",
+          "oklch(26.0% 0.070 272.7)",
+          "oklch(37.0% 0.070 272.7)",
+          "oklch(48.0% 0.070 272.7)",
+          "oklch(60.0% 0.070 272.7)",
+          "oklch(72.0% 0.070 272.7)",
+          "oklch(84.0% 0.047 272.7)",
+          "oklch(95.0% 0.020 272.7)"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Line Green",
+        "canonical": "#127540",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 153.4)",
+          "oklch(26.0% 0.120 153.4)",
+          "oklch(37.0% 0.120 153.4)",
+          "oklch(48.0% 0.120 153.4)",
+          "oklch(60.0% 0.120 153.4)",
+          "oklch(72.0% 0.120 153.4)",
+          "oklch(84.0% 0.081 153.4)",
+          "oklch(95.0% 0.034 153.4)"
+        ]
+      },
+      "green-night": {
+        "role": "secondary",
+        "displayName": "Night Line Green",
+        "canonical": "#36b874",
+        "tonalRamp": [
+          "oklch(15.0% 0.096 155.7)",
+          "oklch(26.0% 0.150 155.7)",
+          "oklch(37.0% 0.150 155.7)",
+          "oklch(48.0% 0.150 155.7)",
+          "oklch(60.0% 0.150 155.7)",
+          "oklch(72.0% 0.150 155.7)",
+          "oklch(84.0% 0.102 155.7)",
+          "oklch(95.0% 0.042 155.7)"
+        ]
+      },
+      "amber": {
+        "role": "secondary",
+        "displayName": "Signal Amber",
+        "canonical": "#d99a12",
+        "tonalRamp": [
+          "oklch(15.0% 0.095 78.6)",
+          "oklch(26.0% 0.148 78.6)",
+          "oklch(37.0% 0.148 78.6)",
+          "oklch(48.0% 0.148 78.6)",
+          "oklch(60.0% 0.148 78.6)",
+          "oklch(72.0% 0.148 78.6)",
+          "oklch(84.0% 0.100 78.6)",
+          "oklch(95.0% 0.042 78.6)"
+        ]
+      },
+      "amber-night": {
+        "role": "secondary",
+        "displayName": "Night Signal Amber",
+        "canonical": "#f2b232",
+        "tonalRamp": [
+          "oklch(15.0% 0.098 79.7)",
+          "oklch(26.0% 0.152 79.7)",
+          "oklch(37.0% 0.152 79.7)",
+          "oklch(48.0% 0.152 79.7)",
+          "oklch(60.0% 0.152 79.7)",
+          "oklch(72.0% 0.152 79.7)",
+          "oklch(84.0% 0.103 79.7)",
+          "oklch(95.0% 0.043 79.7)"
+        ]
+      },
+      "amber-ink": {
+        "role": "secondary",
+        "displayName": "Amber Ink",
+        "canonical": "#8f5d00",
+        "tonalRamp": [
+          "oklch(15.0% 0.071 72.9)",
+          "oklch(26.0% 0.111 72.9)",
+          "oklch(37.0% 0.111 72.9)",
+          "oklch(48.0% 0.111 72.9)",
+          "oklch(60.0% 0.111 72.9)",
+          "oklch(72.0% 0.111 72.9)",
+          "oklch(84.0% 0.075 72.9)",
+          "oklch(95.0% 0.031 72.9)"
+        ]
+      },
+      "amber-ink-night": {
+        "role": "secondary",
+        "displayName": "Amber Ink Night",
+        "canonical": "#f2b232",
+        "tonalRamp": [
+          "oklch(15.0% 0.098 79.7)",
+          "oklch(26.0% 0.152 79.7)",
+          "oklch(37.0% 0.152 79.7)",
+          "oklch(48.0% 0.152 79.7)",
+          "oklch(60.0% 0.152 79.7)",
+          "oklch(72.0% 0.152 79.7)",
+          "oklch(84.0% 0.103 79.7)",
+          "oklch(95.0% 0.043 79.7)"
+        ]
+      },
+      "scarlet": {
+        "role": "secondary",
+        "displayName": "Line Scarlet",
+        "canonical": "#bf2e21",
+        "tonalRamp": [
+          "oklch(15.0% 0.117 29.6)",
+          "oklch(26.0% 0.184 29.6)",
+          "oklch(37.0% 0.184 29.6)",
+          "oklch(48.0% 0.184 29.6)",
+          "oklch(60.0% 0.184 29.6)",
+          "oklch(72.0% 0.184 29.6)",
+          "oklch(84.0% 0.124 29.6)",
+          "oklch(95.0% 0.051 29.6)"
+        ]
+      },
+      "scarlet-night": {
+        "role": "secondary",
+        "displayName": "Night Line Scarlet",
+        "canonical": "#ee5545",
+        "tonalRamp": [
+          "oklch(15.0% 0.122 29.2)",
+          "oklch(26.0% 0.191 29.2)",
+          "oklch(37.0% 0.191 29.2)",
+          "oklch(48.0% 0.191 29.2)",
+          "oklch(60.0% 0.191 29.2)",
+          "oklch(72.0% 0.191 29.2)",
+          "oklch(84.0% 0.129 29.2)",
+          "oklch(95.0% 0.054 29.2)"
+        ]
+      },
+      "cobalt": {
+        "role": "primary",
+        "displayName": "Interchange Cobalt",
+        "canonical": "#2a5bea",
+        "tonalRamp": [
+          "oklch(15.0% 0.142 264.9)",
+          "oklch(26.0% 0.222 264.9)",
+          "oklch(37.0% 0.222 264.9)",
+          "oklch(48.0% 0.222 264.9)",
+          "oklch(60.0% 0.222 264.9)",
+          "oklch(72.0% 0.222 264.9)",
+          "oklch(84.0% 0.150 264.9)",
+          "oklch(95.0% 0.062 264.9)"
+        ]
+      },
+      "cobalt-night": {
+        "role": "primary",
+        "displayName": "Night Interchange Cobalt",
+        "canonical": "#4a78ff",
+        "tonalRamp": [
+          "oklch(15.0% 0.133 266.2)",
+          "oklch(26.0% 0.207 266.2)",
+          "oklch(37.0% 0.207 266.2)",
+          "oklch(48.0% 0.207 266.2)",
+          "oklch(60.0% 0.207 266.2)",
+          "oklch(72.0% 0.207 266.2)",
+          "oklch(84.0% 0.140 266.2)",
+          "oklch(95.0% 0.058 266.2)"
+        ]
+      },
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Cobalt Ink",
+        "canonical": "#2453d6",
+        "tonalRamp": [
+          "oklch(15.0% 0.133 264.6)",
+          "oklch(26.0% 0.207 264.6)",
+          "oklch(37.0% 0.207 264.6)",
+          "oklch(48.0% 0.207 264.6)",
+          "oklch(60.0% 0.207 264.6)",
+          "oklch(72.0% 0.207 264.6)",
+          "oklch(84.0% 0.140 264.6)",
+          "oklch(95.0% 0.058 264.6)"
+        ]
+      },
+      "cobalt-ink-night": {
+        "role": "primary",
+        "displayName": "Cobalt Ink Night",
+        "canonical": "#93b1ff",
+        "tonalRamp": [
+          "oklch(15.0% 0.075 267.5)",
+          "oklch(26.0% 0.117 267.5)",
+          "oklch(37.0% 0.117 267.5)",
+          "oklch(48.0% 0.117 267.5)",
+          "oklch(60.0% 0.117 267.5)",
+          "oklch(72.0% 0.117 267.5)",
+          "oklch(84.0% 0.079 267.5)",
+          "oklch(95.0% 0.033 267.5)"
+        ]
+      },
+      "on-cobalt": {
+        "role": "primary",
+        "displayName": "On Cobalt",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "on-cobalt-night": {
+        "role": "primary",
+        "displayName": "On Cobalt Night",
+        "canonical": "#08102a",
+        "tonalRamp": [
+          "oklch(15.0% 0.035 267.7)",
+          "oklch(26.0% 0.054 267.7)",
+          "oklch(37.0% 0.054 267.7)",
+          "oklch(48.0% 0.054 267.7)",
+          "oklch(60.0% 0.054 267.7)",
+          "oklch(72.0% 0.054 267.7)",
+          "oklch(84.0% 0.037 267.7)",
+          "oklch(95.0% 0.015 267.7)"
+        ]
+      },
+      "station": {
+        "role": "neutral",
+        "displayName": "Station Hole",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.0% 0.000 89.9)",
+          "oklch(37.0% 0.000 89.9)",
+          "oklch(48.0% 0.000 89.9)",
+          "oklch(60.0% 0.000 89.9)",
+          "oklch(72.0% 0.000 89.9)",
+          "oklch(84.0% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "station-night": {
+        "role": "neutral",
+        "displayName": "Night Station Hole",
+        "canonical": "#0b1230",
+        "tonalRamp": [
+          "oklch(15.0% 0.039 270.1)",
+          "oklch(26.0% 0.060 270.1)",
+          "oklch(37.0% 0.060 270.1)",
+          "oklch(48.0% 0.060 270.1)",
+          "oklch(60.0% 0.060 270.1)",
+          "oklch(72.0% 0.060 270.1)",
+          "oklch(84.0% 0.041 270.1)",
+          "oklch(95.0% 0.017 270.1)"
+        ]
+      },
+      "green-soft": {
+        "role": "secondary",
+        "displayName": "Green Soft",
+        "canonical": "rgba(23, 134, 74, .10)"
+      },
+      "green-soft-night": {
+        "role": "secondary",
+        "displayName": "Green Soft Night",
+        "canonical": "rgba(54, 184, 116, .13)"
+      },
+      "amber-soft": {
+        "role": "secondary",
+        "displayName": "Amber Soft",
+        "canonical": "rgba(180, 119, 0, .11)"
+      },
+      "amber-soft-night": {
+        "role": "secondary",
+        "displayName": "Amber Soft Night",
+        "canonical": "rgba(242, 178, 50, .13)"
+      },
+      "scarlet-soft": {
+        "role": "secondary",
+        "displayName": "Scarlet Soft",
+        "canonical": "rgba(207, 54, 40, .09)"
+      },
+      "scarlet-soft-night": {
+        "role": "secondary",
+        "displayName": "Scarlet Soft Night",
+        "canonical": "rgba(238, 85, 69, .13)"
+      },
+      "cobalt-soft": {
+        "role": "primary",
+        "displayName": "Cobalt Soft",
+        "canonical": "rgba(42, 91, 234, .10)"
+      },
+      "cobalt-soft-night": {
+        "role": "primary",
+        "displayName": "Cobalt Soft Night",
+        "canonical": "rgba(74, 120, 255, .16)"
+      },
+      "code-kw": {
+        "role": "tertiary",
+        "displayName": "Code Keyword",
+        "canonical": "#6b3fd4",
+        "tonalRamp": [
+          "oklch(15.0% 0.137 290.2)",
+          "oklch(26.0% 0.214 290.2)",
+          "oklch(37.0% 0.214 290.2)",
+          "oklch(48.0% 0.214 290.2)",
+          "oklch(60.0% 0.214 290.2)",
+          "oklch(72.0% 0.214 290.2)",
+          "oklch(84.0% 0.145 290.2)",
+          "oklch(95.0% 0.060 290.2)"
+        ]
+      },
+      "code-kw-night": {
+        "role": "tertiary",
+        "displayName": "Night Code Keyword",
+        "canonical": "#a9b6ff",
+        "tonalRamp": [
+          "oklch(15.0% 0.067 276.0)",
+          "oklch(26.0% 0.105 276.0)",
+          "oklch(37.0% 0.105 276.0)",
+          "oklch(48.0% 0.105 276.0)",
+          "oklch(60.0% 0.105 276.0)",
+          "oklch(72.0% 0.105 276.0)",
+          "oklch(84.0% 0.071 276.0)",
+          "oklch(95.0% 0.029 276.0)"
+        ]
+      },
+      "code-ty": {
+        "role": "tertiary",
+        "displayName": "Code Type",
+        "canonical": "#1f6fa8",
+        "tonalRamp": [
+          "oklch(15.0% 0.075 244.9)",
+          "oklch(26.0% 0.117 244.9)",
+          "oklch(37.0% 0.117 244.9)",
+          "oklch(48.0% 0.117 244.9)",
+          "oklch(60.0% 0.117 244.9)",
+          "oklch(72.0% 0.117 244.9)",
+          "oklch(84.0% 0.079 244.9)",
+          "oklch(95.0% 0.033 244.9)"
+        ]
+      },
+      "code-ty-night": {
+        "role": "tertiary",
+        "displayName": "Night Code Type",
+        "canonical": "#7fc6ee",
+        "tonalRamp": [
+          "oklch(15.0% 0.058 234.3)",
+          "oklch(26.0% 0.091 234.3)",
+          "oklch(37.0% 0.091 234.3)",
+          "oklch(48.0% 0.091 234.3)",
+          "oklch(60.0% 0.091 234.3)",
+          "oklch(72.0% 0.091 234.3)",
+          "oklch(84.0% 0.062 234.3)",
+          "oklch(95.0% 0.026 234.3)"
+        ]
+      },
+      "code-str": {
+        "role": "tertiary",
+        "displayName": "Code String",
+        "canonical": "#127540",
+        "tonalRamp": [
+          "oklch(15.0% 0.077 153.4)",
+          "oklch(26.0% 0.120 153.4)",
+          "oklch(37.0% 0.120 153.4)",
+          "oklch(48.0% 0.120 153.4)",
+          "oklch(60.0% 0.120 153.4)",
+          "oklch(72.0% 0.120 153.4)",
+          "oklch(84.0% 0.081 153.4)",
+          "oklch(95.0% 0.034 153.4)"
+        ]
+      },
+      "code-str-night": {
+        "role": "tertiary",
+        "displayName": "Night Code String",
+        "canonical": "#8fd8a8",
+        "tonalRamp": [
+          "oklch(15.0% 0.064 154.8)",
+          "oklch(26.0% 0.100 154.8)",
+          "oklch(37.0% 0.100 154.8)",
+          "oklch(48.0% 0.100 154.8)",
+          "oklch(60.0% 0.100 154.8)",
+          "oklch(72.0% 0.100 154.8)",
+          "oklch(84.0% 0.067 154.8)",
+          "oklch(95.0% 0.028 154.8)"
+        ]
+      },
+      "code-num": {
+        "role": "tertiary",
+        "displayName": "Code Number",
+        "canonical": "#b4590c",
+        "tonalRamp": [
+          "oklch(15.0% 0.090 52.1)",
+          "oklch(26.0% 0.141 52.1)",
+          "oklch(37.0% 0.141 52.1)",
+          "oklch(48.0% 0.141 52.1)",
+          "oklch(60.0% 0.141 52.1)",
+          "oklch(72.0% 0.141 52.1)",
+          "oklch(84.0% 0.095 52.1)",
+          "oklch(95.0% 0.039 52.1)"
+        ]
+      },
+      "code-num-night": {
+        "role": "tertiary",
+        "displayName": "Night Code Number",
+        "canonical": "#f4b07a",
+        "tonalRamp": [
+          "oklch(15.0% 0.068 59.0)",
+          "oklch(26.0% 0.106 59.0)",
+          "oklch(37.0% 0.106 59.0)",
+          "oklch(48.0% 0.106 59.0)",
+          "oklch(60.0% 0.106 59.0)",
+          "oklch(72.0% 0.106 59.0)",
+          "oklch(84.0% 0.072 59.0)",
+          "oklch(95.0% 0.030 59.0)"
+        ]
+      },
+      "code-cm": {
+        "role": "tertiary",
+        "displayName": "Code Comment",
+        "canonical": "#687089",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 271.1)",
+          "oklch(26.0% 0.040 271.1)",
+          "oklch(37.0% 0.040 271.1)",
+          "oklch(48.0% 0.040 271.1)",
+          "oklch(60.0% 0.040 271.1)",
+          "oklch(72.0% 0.040 271.1)",
+          "oklch(84.0% 0.027 271.1)",
+          "oklch(95.0% 0.011 271.1)"
+        ]
+      },
+      "code-cm-night": {
+        "role": "tertiary",
+        "displayName": "Night Code Comment",
+        "canonical": "#7f8ab3",
+        "tonalRamp": [
+          "oklch(15.0% 0.040 272.9)",
+          "oklch(26.0% 0.063 272.9)",
+          "oklch(37.0% 0.063 272.9)",
+          "oklch(48.0% 0.063 272.9)",
+          "oklch(60.0% 0.063 272.9)",
+          "oklch(72.0% 0.063 272.9)",
+          "oklch(84.0% 0.043 272.9)",
+          "oklch(95.0% 0.018 272.9)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display score",
+        "purpose": "Submission score only; signage face."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Problem and submission titles."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The CHẤM wordmark beside the interchange ring."
+      },
+      "score": {
+        "displayName": "Score",
+        "purpose": "Result-panel score and contest countdown (20px)."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Statement prose, max 66ch, ink-2."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "UI default with tabular numerals."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Breadcrumbs, limits, facts, hints in ink-3."
+      },
+      "label": {
+        "displayName": "Signage label",
+        "purpose": "Branch names and verdict codes; uppercase."
+      },
+      "section-heading": {
+        "displayName": "Section heading",
+        "purpose": "Statement and submission section titles; uppercase."
+      },
+      "station-tag": {
+        "displayName": "Station tag",
+        "purpose": "Tag under a station (Test 12, TLE)."
+      },
+      "math": {
+        "displayName": "Math",
+        "purpose": "STIX Two Text italic for statement math."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Code, test I/O and compiler output only; ligatures off."
+      }
+    },
+    "shadows": [],
+    "stateRings": [
+      {
+        "name": "station-halo",
+        "value": "0 0 0 2px <line ink>",
+        "purpose": "Failing or running station: 3px station-coloured gap then a 2px ring in the verdict ink."
+      },
+      {
+        "name": "current-stop-halo",
+        "value": "0 0 0 4px var(--cobalt-soft)",
+        "purpose": "The contest problem being viewed."
+      }
+    ],
+    "motion": [
+      {
+        "name": "track-draw",
+        "value": "240ms cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Newest track segment draws in (scaleX from 0) as a test lands."
+      },
+      {
+        "name": "station-pulse",
+        "value": "1.4s cubic-bezier(.2, .7, .3, 1) infinite",
+        "purpose": "Cobalt pulse ring on the running station and the judging dot."
+      },
+      {
+        "name": "track-arrive",
+        "value": "600ms linear infinite",
+        "purpose": "Cobalt dash marching toward the running station."
+      },
+      {
+        "name": "control-transition",
+        "value": "150ms",
+        "purpose": "Button background, border and colour."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "prefers-reduced-motion removes every animation and transition."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "900px"
+      }
+    ],
+    "themes": {
+      "default": "follow prefers-color-scheme, with a manual override",
+      "light": "porcelain day: base keys",
+      "dark": "midnight: *-night keys; keys without a -night sibling keep their light value"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one cobalt action per view: Nộp bài.",
+      "html": "<button class=\"ds-btn ds-btn-pri\">Nộp bài <kbd>Ctrl ↵</kbd></button>",
+      "css": ".ds-btn{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;border:1px solid transparent;font:500 14px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:background-color .15s,border-color .15s,color .15s}.ds-btn-pri{background:var(--cobalt, #2a5bea);color:var(--on-cobalt, #ffffff)}.ds-btn-pri:hover{background:#244ec9}.ds-btn-pri kbd{font:500 11px/1 'JetBrains Mono',ui-monospace,monospace}.ds-btn:focus-visible{outline:2px solid var(--cobalt, #2a5bea);outline-offset:2px}.ds-btn[disabled]{opacity:.45;cursor:not-allowed}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Bordered panel button, e.g. Đăng ký.",
+      "html": "<button class=\"ds-btn-sec\">Đăng ký</button>",
+      "css": ".ds-btn-sec{height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;border:1px solid var(--rule-2, #cbd0dd);background:var(--panel, #ffffff);color:var(--ink, #0b1230);font:500 14px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:border-color .15s}.ds-btn-sec:hover{border-color:var(--ink-4, #9ba2b9)}.ds-btn-sec:focus-visible{outline:2px solid var(--cobalt, #2a5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet tool action: upload, sign in, menu.",
+      "html": "<button class=\"ds-btn-ghost\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 16V4M7 9l5-5 5 5M5 20h14\"/></svg>Tải file lên</button>",
+      "css": ".ds-btn-ghost{height:36px;display:inline-flex;align-items:center;gap:8px;padding:0 14px;border-radius:8px;border:1px solid transparent;background:none;color:var(--ink-3, #5c6584);font:500 14px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:background-color .15s,color .15s}.ds-btn-ghost:hover{color:var(--ink, #0b1230);background:var(--raise, #eceef4)}.ds-btn-ghost:focus-visible{outline:2px solid var(--cobalt, #2a5bea);outline-offset:2px}"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Top-bar search with key hint.",
+      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"M20 20l-4.5-4.5\"/></svg><input placeholder=\"Tìm bài tập\"><kbd>/</kbd></label>",
+      "css": ".ds-search{width:260px;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--rule, #e0e3eb);border-radius:8px;background:var(--panel, #ffffff);color:var(--ink-3, #5c6584);font:400 13px 'Be Vietnam Pro',system-ui,sans-serif}.ds-search input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink, #0b1230);outline:none}.ds-search:focus-within{outline:2px solid var(--cobalt, #2a5bea);outline-offset:2px}.ds-search kbd{font:500 11px/1 'JetBrains Mono',ui-monospace,monospace;border:1px solid var(--rule-2, #cbd0dd);border-radius:4px;padding:3px 5px}"
+    },
+    {
+      "name": "Top Navigation",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "56px bar: interchange-ring wordmark, nav with cobalt underline on the current page.",
+      "html": "<header class=\"ds-top\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-ring\"></span><b>Chấm</b></a><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Bài tập</a><a href=\"#\">Bài nộp</a><a href=\"#\">Contest</a><a href=\"#\">Bảng xếp hạng</a></nav></header>",
+      "css": ".ds-top{height:56px;display:flex;align-items:center;padding:0 20px;background:var(--bg, #f4f5f8);border-bottom:1px solid var(--rule, #e0e3eb);font:400 14px 'Be Vietnam Pro',system-ui,sans-serif}.ds-brand{display:flex;align-items:center;gap:10px;margin-right:24px;color:var(--ink, #0b1230);text-decoration:none}.ds-ring{width:18px;height:18px;border-radius:50%;border:3.5px solid var(--ink, #0b1230);position:relative}.ds-ring::before,.ds-ring::after{content:\"\";position:absolute;top:50%;height:3.5px;width:9px;margin-top:-1.75px}.ds-ring::before{right:100%;background:var(--green, #127540)}.ds-ring::after{left:100%;background:var(--cobalt, #2a5bea)}.ds-brand b{font:700 20px/1 'Barlow Semi Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase;margin-left:4px}.ds-nav{display:flex;height:100%}.ds-nav a{display:flex;align-items:center;padding:0 12px;color:var(--ink-3, #5c6584);font-weight:500;text-decoration:none;position:relative}.ds-nav a:hover,.ds-nav a[aria-current]{color:var(--ink, #0b1230)}.ds-nav a[aria-current]::after{content:\"\";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;background:var(--cobalt, #2a5bea)}.ds-nav a:focus-visible{outline:2px solid var(--cobalt, #2a5bea);outline-offset:-2px;border-radius:6px}"
+    },
+    {
+      "name": "Verdict Chip",
+      "kind": "chip",
+      "refersTo": "verdict-chip-partial",
+      "description": "Verdict as signage code plus sentence on a soft wash; never colour alone.",
+      "html": "<span class=\"ds-vchip ds-ok\"><b>AC</b>Chấp nhận</span> <span class=\"ds-vchip ds-part\"><b>TLE</b>Đúng một phần · quá thời gian ở test 11</span> <span class=\"ds-vchip ds-bad\"><b>WA</b>Sai ở test ví dụ 2</span>",
+      "css": ".ds-vchip{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:8px;font:600 14px 'Be Vietnam Pro',system-ui,sans-serif}.ds-vchip b{font:600 13px 'Barlow Semi Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase}.ds-ok{background:var(--green-soft, rgba(23,134,74,.10));color:var(--green, #127540)}.ds-part{background:var(--amber-soft, rgba(180,119,0,.11));color:var(--amber-ink, #8f5d00)}.ds-bad{background:var(--scarlet-soft, rgba(207,54,40,.09));color:var(--scarlet, #bf2e21)}"
+    },
+    {
+      "name": "Test Network Branch",
+      "kind": "custom",
+      "description": "Signature: one subtask as a transit line, one station per test; states ac, tle, wa, run, wait, skip.",
+      "html": "<div class=\"ds-branch\"><div class=\"ds-bh\"><b>Subtask 2</b><span>TLE · 0 / 70</span></div><ol class=\"ds-stops\"><li class=\"ds-stop ac\"></li><li class=\"ds-stop ac\"></li><li class=\"ds-stop tle\"></li><li class=\"ds-stop skip\"></li><li class=\"ds-stop skip\"></li></ol></div><div class=\"ds-branch\"><div class=\"ds-bh\"><b>Ví dụ</b><span>0 điểm</span></div><ol class=\"ds-stops\"><li class=\"ds-stop ac\"></li><li class=\"ds-stop run\"></li><li class=\"ds-stop wait\"></li></ol></div>",
+      "css": ".ds-branch{display:grid;grid-template-columns:max-content 1fr;align-items:center;height:48px;gap:14px;font-family:'Barlow Semi Condensed',sans-serif;color:var(--ink, #0b1230)}.ds-bh{display:flex;flex-direction:column;line-height:1.25}.ds-bh b{font:600 13px/1.2 'Barlow Semi Condensed',sans-serif;letter-spacing:.07em;text-transform:uppercase}.ds-bh span{font:600 13px/1.3 'Barlow Semi Condensed',sans-serif;letter-spacing:.03em;color:var(--ink-3, #5c6584)}.ds-stops{list-style:none;display:flex;align-items:center;height:26px;margin:0;padding:0}.ds-stop{--sc:var(--green, #127540);flex:none;width:24px;height:26px;position:relative}.ds-stop::before{content:\"\";position:absolute;left:-50%;right:50%;top:50%;height:4px;margin-top:-2px;background:var(--sc)}.ds-stop:first-child::before{left:-1px}.ds-stop::after{content:\"\";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--station, #ffffff);border:2.5px solid var(--ink, #0b1230);box-sizing:border-box;z-index:1}.ds-stop.tle::before{background:var(--amber, #d99a12)}.ds-stop.tle::after{width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--amber, #d99a12);border:3px solid var(--station, #ffffff);box-shadow:0 0 0 2px var(--amber, #d99a12)}.ds-stop.wa::before{background:var(--scarlet, #bf2e21)}.ds-stop.wa::after{width:14px;height:14px;margin:-7px 0 0 -7px;background:var(--scarlet, #bf2e21);border:3px solid var(--station, #ffffff);box-shadow:0 0 0 2px var(--scarlet, #bf2e21)}.ds-stop.run::before{background:repeating-linear-gradient(90deg,var(--cobalt, #2a5bea) 0 5px,transparent 5px 9px);background-size:18px 4px;animation:ds-arrive .6s linear infinite}.ds-stop.run::after{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--cobalt, #2a5bea);border:2.5px solid var(--station, #ffffff);box-shadow:0 0 0 2px var(--cobalt, #2a5bea)}.ds-stop.wait::before{height:2px;margin-top:-1px;background:var(--rule-2, #cbd0dd)}.ds-stop.wait::after{width:8px;height:8px;margin:-4px 0 0 -4px;border:2px solid var(--rule-2, #cbd0dd)}.ds-stop.skip::before{height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,var(--ink-4, #9ba2b9) 0 4px,transparent 4px 8px)}.ds-stop.skip::after{width:8px;height:8px;margin:-4px 0 0 -4px;border:2px solid var(--ink-4, #9ba2b9);opacity:.6}@keyframes ds-arrive{to{background-position:18px 0}}@media (prefers-reduced-motion:reduce){.ds-stop.run::before{animation:none}}"
+    },
+    {
+      "name": "Per-Test Strip Row",
+      "kind": "custom",
+      "description": "Signature: per-test row riding a vertical rail with verdict code, time bar against the limit, memory.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-row\"><span class=\"ds-rail\"></span><span class=\"ds-n\">10</span><span class=\"ds-v\"><b>AC</b>Chấp nhận</span><span class=\"ds-t\"><span class=\"ds-bar\"><i style=\"width:38%\"></i></span>0,38 s</span></div><div class=\"ds-row tle\"><span class=\"ds-rail\"></span><span class=\"ds-n\">11</span><span class=\"ds-v\"><b>TLE</b>Quá thời gian</span><span class=\"ds-t\"><span class=\"ds-bar\"><i style=\"width:100%\"></i></span>&gt; 1,00 s</span></div></div>",
+      "css": ".ds-strip{border:1px solid var(--rule, #e0e3eb);border-radius:12px;background:var(--panel, #ffffff);overflow:hidden;font:400 13px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink-2, #353e5e)}.ds-row{--sc:var(--green, #127540);display:grid;grid-template-columns:36px 44px 1fr 150px;align-items:center;height:38px;padding-right:16px}.ds-row+.ds-row{border-top:1px solid var(--rule, #e0e3eb)}.ds-rail{align-self:stretch;position:relative}.ds-rail::before{content:\"\";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--sc)}.ds-rail::after{content:\"\";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--station, #ffffff);border:2.5px solid var(--ink, #0b1230);box-sizing:border-box}.ds-n{color:var(--ink-3, #5c6584)}.ds-v{display:flex;align-items:center;gap:8px}.ds-v b{font:600 12px 'Barlow Semi Condensed',sans-serif;letter-spacing:.07em;width:34px;color:var(--green, #127540)}.ds-t{display:flex;align-items:center;gap:10px;justify-content:flex-end}.ds-bar{width:64px;height:4px;border-radius:2px;background:var(--raise, #eceef4);overflow:hidden}.ds-bar i{display:block;height:100%;background:var(--green, #127540)}.ds-row.tle{--sc:var(--amber, #d99a12)}.ds-row.tle .ds-v b,.ds-row.tle .ds-t{color:var(--amber-ink, #8f5d00)}.ds-row.tle .ds-bar i{background:var(--amber, #d99a12)}.ds-row.tle .ds-rail::after{width:14px;height:14px;margin:-7px 0 0 -7px;border:3px solid var(--station, #ffffff);background:var(--amber, #d99a12);box-shadow:0 0 0 2px var(--amber, #d99a12)}"
+    },
+    {
+      "name": "Contest Line",
+      "kind": "nav",
+      "description": "Contest problems as stations A–E: solved, tried, current, not submitted.",
+      "html": "<ol class=\"ds-cline\"><li class=\"solved\"><a href=\"#\">A</a></li><li class=\"tried\"><a href=\"#\">B</a></li><li class=\"here\"><a href=\"#\" aria-current=\"page\">C</a></li><li><a href=\"#\">D</a></li></ol>",
+      "css": ".ds-cline{display:flex;align-items:center;list-style:none;margin:0;padding:0}.ds-cline li{display:flex;align-items:center}.ds-cline li+li::before{content:\"\";width:26px;height:3px;background:var(--rule-2, #cbd0dd)}.ds-cline li.solved+li::before{background:var(--green, #127540)}.ds-cline a{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:2.5px solid var(--ink-4, #9ba2b9);background:var(--station, #ffffff);font:700 13px/1 'Barlow Semi Condensed',sans-serif;color:var(--ink-3, #5c6584);text-decoration:none;box-sizing:border-box}.ds-cline .solved a{border-color:var(--green, #127540);background:var(--green, #127540);color:var(--bg, #f4f5f8)}.ds-cline .tried a{border-color:var(--scarlet, #bf2e21);color:var(--scarlet, #bf2e21);position:relative}.ds-cline .tried a[data-n]::after{content:attr(data-n);position:absolute;top:-8px;right:-10px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--scarlet, #bf2e21);color:var(--bg, #f4f5f8);font:700 11px/16px 'Barlow Semi Condensed',sans-serif;text-align:center;box-sizing:border-box}.ds-cline .here a{border-color:var(--cobalt, #2a5bea);color:var(--cobalt-ink, #2453d6);box-shadow:0 0 0 4px var(--cobalt-soft, rgba(42,91,234,.10))}.ds-cline a:focus-visible{outline:2px solid var(--cobalt, #2a5bea);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Midnight Transit Diagram",
+    "overview": "Judging is a journey. A submission rides one trunk line, the trunk branches into one line per test group, and every test is a station. The student sees exactly where the journey stopped and why. The whole system serves that picture: the ground is either midnight enamel with porcelain ink, or porcelain day with midnight ink, and almost every saturated colour on screen is line ink that means something. The two exceptions are the green and cobalt stubs of the interchange-ring wordmark and the syntax colours inside code.\n\nThe base is Linear-grade restraint, adapted so it cannot pass as Linear. Surfaces are flat and separated by 1px hairlines. Controls are compact (36px buttons, 8px corners), spacing is quiet, and type does the hierarchy. The transit material shows up in a few exact places: the interchange-ring wordmark, the condensed uppercase signage face, the contest problems drawn as stations, and above all the test network. That restraint is the point. Signage is for labels and verdicts, never for running text.\n\nDensity follows the task. The statement is a calm long-form read (16px, 66ch). The workbench beside it is a tight operating surface. The submission page is the full itinerary: a large network map, a per-test strip that runs on a rail, the source code and the compiler output.",
+    "keyCharacteristics": [
+      "Two complete themes from one token set: porcelain day (light) and midnight (dark). The default follows the system preference, and the user can override it.",
+      "Line inks carry meaning and nothing else: green AC, amber TLE/MLE, scarlet WA/RE/CE, cobalt for the user's own action and the current station. The wordmark's ring stubs are the one non-semantic use.",
+      "Verdicts are never shown by colour alone. Every verdict carries a signage code (AC, TLE, WA, CE) or a text label, and failing stations change shape as well as colour.",
+      "Four faces, each with one job: Be Vietnam Pro for UI and reading, Barlow Semi Condensed for signage, STIX Two Text italic for math, JetBrains Mono for code and I/O only.",
+      "Flat surfaces with tonal layers and hairlines. There are no shadows."
+    ],
+    "rules": [
+      {
+        "name": "The Meaning-Only Ink Rule",
+        "body": "Green, amber, scarlet and cobalt appear only where they mean AC, TLE/MLE, WA/RE/CE, or \"you\". No decorative accents, no brand-coloured headers, no tinted cards. There are two carve-outs. The wordmark's green and cobalt ring stubs are identity, the one non-semantic use. Code syntax hues (`code-*`) are their own family, even where one shares a hex with a line ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-Token Rule",
+        "body": "Amber and cobalt text always uses its `-ink` token. The plain `amber` and `cobalt` are for strokes and fills.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never-Colour-Alone Rule",
+        "body": "Every verdict colour sits next to a signage code or a text label, and a failing station is larger, filled and haloed, not just recoloured.",
+        "section": "colors"
+      },
+      {
+        "name": "The Signage Rule",
+        "body": "Barlow Semi Condensed is always uppercase or numeric, always tracked (0.02–0.09em), and always short: a code, a label, a score, the wordmark. It never sets a sentence.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Ligature Rule",
+        "body": "Code and I/O turn off `calt` and `liga`. A student must see `!=` and `<=` exactly as they typed them.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono-Stays-Home Rule",
+        "body": "JetBrains Mono appears only in code, test I/O, compiler output and key hints. Numbers in the UI use Be Vietnam Pro with tabular numerals, and scores use the signage face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline-Not-Shadow Rule",
+        "body": "Separate things with a 1px `rule` line or a tonal step, never a shadow. A ring around a station is a state halo with zero offset and is only allowed on stations.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep green, amber, scarlet and cobalt for AC, TLE/MLE, WA/RE/CE and the user's own action or current station. The only exceptions are the wordmark's ring stubs and the separate code-syntax family.",
+      "**Do** pair every verdict colour with a signage code or text label, and make failing stations larger, filled and haloed.",
+      "**Do** use `amber-ink` and `cobalt-ink` for text, and keep `amber` and `cobalt` for strokes and fills.",
+      "**Do** draw every station in waiting ink at rest, and dash the rest of a subtask after its first failure.",
+      "**Do** separate surfaces with 1px `rule` hairlines and the sunk / ground / panel / raise tonal steps.",
+      "**Do** set signage (Barlow Semi Condensed) uppercase, tracked and short: codes, labels, scores, the wordmark.",
+      "**Do** turn off `calt` and `liga` everywhere code or test I/O is shown.",
+      "**Do** ship both themes from the same tokens, follow the system preference by default, and drop every animation when reduced motion is on."
+    ],
+    "donts": [
+      "**Don't** use a line ink as decoration, a brand tint or a card fill. The soft washes exist only for verdict chips, diff marks, the error-line band, selection and the current-stop halo.",
+      "**Don't** show a verdict by colour alone.",
+      "**Don't** add drop shadows to cards, panels or buttons. Zero-offset halos belong to stations only.",
+      "**Don't** set sentences or body copy in the signage face, and don't use JetBrains Mono outside code, I/O and key hints.",
+      "**Don't** put `amber` text on the porcelain ground. It fails contrast; use `amber-ink`.",
+      "**Don't** show per-test results as a bare table. They always ride a line: the network, or the strip's rail."
+    ]
+  }
+}
