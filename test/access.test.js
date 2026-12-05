@@ -132,3 +132,17 @@ test('globalRanking counts full-score problems only', () => {
   assert.deepEqual(globalRanking(db).map((r) => [r.rank, r.user.id, r.solved]), [[1, 1, 2], [2, 2, 1]]);
   assert.deepEqual(globalRanking(db)[0].user, { id: 1, username: 'u1', name: 'U1' });
 });
+
+test('null (logged-out) viewer', () => {
+  const db = setup();
+  const s = (id) => db.prepare('SELECT * FROM submissions WHERE id=?').get(id);
+  const practice = s(sub(db, { u: 1, c: null, at: 1, score: 0, verdict: 'WA' }));
+  assert.equal(canSeeSubmission(db, null, practice, T0), false); // problem not public
+  db.prepare('UPDATE problems SET public=1').run();
+  assert.equal(canSeeSubmission(db, null, practice, T0), true);
+  const inContest = s(sub(db, { u: 1, at: T0 + M, score: 0, verdict: 'WA' }));
+  assert.equal(canSeeSubmission(db, null, inContest, T0 + H), false);
+  assert.equal(canSeeSubmission(db, null, inContest, T0 + 2 * H), true);
+  assert.equal(canSeeCode(null, practice), false);
+  assert.equal(submitContestId(db, null, { id: 1 }, T0 + H), null);
+});
