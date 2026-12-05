@@ -130,7 +130,10 @@ test('symlinking the output file to the answer fails', { skip }, () => {
 });
 
 test('fork leftovers are killed', { skip }, () => {
-  const src = '#include <cstdio>\n#include <unistd.h>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);printf("%lld\\n",a+b);fflush(stdout);if(fork()==0){sleep(60);return 0;}}';
+  // Test 1 leaves a sleeping child and records its pid; test 2 answers wrong if that child is still alive.
+  const src = '#include <cstdio>\n#include <unistd.h>\n#include <signal.h>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);FILE*f=fopen("/work/box/pid","r");int pid;'
+    + 'if(f&&fscanf(f,"%d",&pid)==1){printf("%lld\\n",kill(pid,0)==0?a+b+1:a+b);return 0;}'
+    + 'printf("%lld\\n",a+b);fflush(stdout);pid=fork();if(pid==0){sleep(60);return 0;}f=fopen("/work/box/pid","w");fprintf(f,"%d",pid);fclose(f);}';
   const start = Date.now();
   const lines = runJob({ source: src, groups: { sub1: [AB[0], AB[0]] } });
   assert.deepEqual(verdicts(lines), ['AC', 'AC']);
