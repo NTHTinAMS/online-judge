@@ -125,6 +125,9 @@ test('markdown links allowed and blocked', () => {
   assert.ok(h.includes('<a href="https://e.com/a?x=1&amp;y=2" rel="noopener">đề gốc</a>') && h.includes('<a href="/files/A/a.png" rel="noopener">ảnh</a>'), h);
   assert.ok(h.includes('[x](javascript:alert(1))') && h.includes('[y](//evil.com)') && (h.match(/<a /g) || []).length === 2);
   assert.ok(!String(renderMarkdown('[<b>](https://e.com/"onmouseover=1)')).includes('"onmouseover'));
+  // stashed math/code must never be restored inside an attribute
+  const m = String(renderMarkdown('[x](https://e.com/$a$) ![$b$](/files/A/a.png) [`c`](/files/`d`)'));
+  assert.ok(!/(href|src|alt)="[^"]*</.test(m) && m.includes('katex'), m);
 });
 
 test('markdown escapes HTML', () => {

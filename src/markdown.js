@@ -9,9 +9,10 @@ export function renderMarkdown(src) {
   // a block element sits alone between blank lines and is never wrapped in <p>
   const block = (h) => { const k = hold(h); blocks.add(k); return `\n\n${k}\n\n`; };
   const tex = (t, displayMode) => hold(katex.renderToString(t, { throwOnError: false, displayMode }));
+  // \0 is excluded from alt and URLs so a stashed math/code placeholder is never restored inside an attribute
   const inline = (t) => esc(t)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => URL_OK.test(url) ? `<img alt="${alt}" src="${url}">` : m)
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) => URL_OK.test(url) ? `<a href="${url}" rel="noopener">${text}</a>` : m)
+    .replace(/!\[([^\]\0]*)\]\(([^)\s\0]+)\)/g, (m, alt, url) => URL_OK.test(url) ? `<img alt="${alt}" src="${url}">` : m)
+    .replace(/\[([^\]]+)\]\(([^)\s\0]+)\)/g,(m, text, url) => URL_OK.test(url) ? `<a href="${url}" rel="noopener">${text}</a>` : m)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>');
   // Fenced code, then inline code and math come out first so `*`, `_` and `$` inside them are never formatted.
