@@ -137,7 +137,8 @@ export function submissionBody({ user, sub, problem, author, contest, showCode, 
       <div class="section-h"><h2>Thông báo biên dịch</h2><span>${sub.lang === 'py3' ? 'python3 -m py_compile' : `g++ -std=${sub.lang === 'cpp20' ? 'c++20' : 'c++17'} -O2`}</span></div>
       <div class="compiler">
         <div class="cenote">${LINE_SVG}<span>Chương trình không biên dịch được nên chưa test nào được chạy. Lần nộp này không bị tính phạt.</span></div>
-        <pre>\n${raw(esc(sub.compile_log ?? '').replace(/\b(?:fatal )?error:|\b\w+Error:/g, '<span class="e">$&</span>'))}</pre>
+        ${showCode ? html`<pre>\n${raw(esc(sub.compile_log ?? '').replace(/\b(?:fatal )?error:|\b\w+Error:/g, '<span class="e">$&</span>'))}</pre>`
+          : html`<p class="source-note">${icon('lock')}Nhật ký biên dịch chỉ hiển thị với người nộp.</p>`/* g++ quotes the offending source lines */}
       </div>
     </section>` : html`<section id="sub-tests" data-live>
       <div class="section-h"><h2>Từng test</h2><span>Giới hạn ${(problem.time_ms / 1000).toLocaleString('vi-VN')} giây, ${problem.memory_mb} MB</span></div>

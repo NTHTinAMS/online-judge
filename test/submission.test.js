@@ -112,6 +112,14 @@ test('compile error page shows the escaped compile log and no test strip', async
     assert.match(text, /expected &#39;;&#39; &lt;script&gt;x&lt;\/script&gt;/);
     assert.doesNotMatch(text, /<script>x/);
     assert.doesNotMatch(text, /class="strip"/);
+
+    // g++ quotes source lines, so the log is the author's code too
+    for (const as of [t.bob, undefined]) {
+      const other = (await t.page(`/submissions/${id}`, as)).text;
+      assert.match(other, /Lỗi biên dịch/);
+      assert.match(other, /Nhật ký biên dịch chỉ hiển thị với người nộp/);
+      assert.doesNotMatch(other, /expected &#39;;&#39;|main\.cpp:3:5/);
+    }
   } finally { await t.close(); }
 });
 
