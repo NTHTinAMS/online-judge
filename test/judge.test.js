@@ -97,7 +97,7 @@ test('watchdog aborts a hung runner → IE', async () => {
   const db = setup(); const id = addSub(db);
   let aborted = false;
   const hang = async function* ({ signal }) { signal.addEventListener('abort', () => (aborted = true)); yield { compile: 'ok' }; await new Promise(() => {}); };
-  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: hang, watchdogMs: 100 });
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: hang, watchdogMs: 100, graceMs: 50 });
   assert.equal(get(db, id).verdict, 'IE'); assert.ok(aborted);
 });
 
@@ -131,6 +131,16 @@ test('startWorker judges queued submissions', async () => {
   for (let i = 0; i < 100 && get(db, id).status !== 'done'; i++) await new Promise((ok) => setTimeout(ok, 20));
   w.stop();
   assert.equal(get(db, id).verdict, 'CE');
+});
+
+test('worker survives a db error', async () => {
+  const db = setup(); const id = addSub(db);
+  let thrown = false;
+  const flaky = new Proxy(db, { get: (o, k) => (k === 'prepare' ? (sql) => { if (!thrown && sql.includes("status='queued'")) { thrown = true; throw new Error('SQLITE_BUSY'); } return o.prepare(sql); } : o[k].bind(o)) });
+  const w = startWorker(flaky, { dataDir, spawnRunner: fake([{ compile: 'error', log: 'x' }]) });
+  for (let i = 0; i < 100 && get(db, id).status !== 'done'; i++) await new Promise((ok) => setTimeout(ok, 20));
+  w.stop();
+  assert.ok(thrown); assert.equal(get(db, id).verdict, 'CE');
 });
 
 test('end-to-end AC through docker', { skip }, async () => {

@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,21 +20,25 @@ export async function* spawnRunner({ problemDir, jobDir, memory_mb, hasChecker, 
     '--cap-drop', 'ALL', '--cap-add', 'SETUID', '--cap-add', 'SETGID', '--cap-add', 'CHOWN', '--cap-add', 'KILL', '--cap-add', 'DAC_OVERRIDE',
     '--security-opt', 'no-new-privileges', '-v', `${join(problemDir, 'tests')}:/secret/tests:ro`, '-v', `${jobDir}:/secret/job:ro`,
     ...(hasChecker ? ['-v', `${join(problemDir, 'checker')}:/secret/checker:ro`] : []), 'cham-judge'];
-  const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+  const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = new Promise((ok) => child.on('close', ok));
-  child.on('error', () => {}); // surfaces as a missing `done` → IE
-  const kill = () => { spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' }); child.kill(); };
+  let tail = '';
+  child.stderr.on('data', (d) => { tail = (tail + d).slice(-4096); });
+  child.on('error', (e) => { tail += String(e); }); // surfaces as a missing `done` -> IE
+  let killing; // idempotent: runs `docker rm -f` once (async, 10 s cap)
+  const kill = () => killing ??= new Promise((ok) => execFile('docker', ['rm', '-f', name], { timeout: 10000 }, () => { child.kill(); ok(); }));
   signal?.addEventListener('abort', kill);
   try {
     for await (const line of createInterface({ input: child.stdout })) if (line.trim()) yield JSON.parse(line);
-    await exited;
+    await Promise.race([exited, new Promise((ok) => setTimeout(ok, 5000).unref())]);
   } finally {
-    if (child.exitCode === null) kill();
+    if (child.exitCode === null) await kill();
+    if (killing || child.exitCode) console.error(`docker runner ${name} failed:`, tail.trim());
   }
 }
 
 // Feeds runner lines to onLine until it returns false, the runner ends, or `ms` pass (then throws after `docker rm -f`).
-async function consume(runner, args, ms, onLine) {
+async function consume(runner, args, ms, onLine, graceMs = 12000) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), ms);
   const aborted = new Promise((ok) => ac.signal.addEventListener('abort', () => ok('abort')));
@@ -50,13 +54,14 @@ async function consume(runner, args, ms, onLine) {
     throw e;
   } finally {
     clearTimeout(timer);
-    it.return?.().catch(() => {});
+    // let the runner's own cleanup (docker rm -f) finish before the caller deletes the job dir
+    await Promise.race([it.return?.().catch(() => {}), new Promise((ok) => setTimeout(ok, graceMs).unref())]);
   }
 }
 
 const newName = (tag) => `cham-${tag}-${randomBytes(4).toString('hex')}`;
 
-export async function judgeSubmission(db, sub, problem, { dataDir, spawnRunner: runner = spawnRunner, watchdogMs }) {
+export async function judgeSubmission(db, sub, problem, { dataDir, spawnRunner: runner = spawnRunner, watchdogMs, graceMs }) {
   const groups = JSON.parse(problem.groups);
   const jobDir = mkdtempSync(join(tmpdir(), 'cham-job-'));
   const results = [];
@@ -77,7 +82,7 @@ export async function judgeSubmission(db, sub, problem, { dataDir, spawnRunner: 
         results.push(l);
         db.prepare('UPDATE submissions SET results=? WHERE id=?').run(JSON.stringify(results), sub.id);
       }
-    });
+    }, graceMs);
   } catch { outcome = 'IE'; } finally {
     rmSync(jobDir, { recursive: true, force: true });
   }
@@ -99,7 +104,7 @@ export async function compileChecker(source, { spawnRunner: runner = spawnRunner
     writeFileSync(join(dir, 'job', 'source'), source);
     await consume(runner, { problemDir: dir, jobDir: join(dir, 'job'), memory_mb: 256, hasChecker: false, name: newName('chk') }, 60000, (l) => {
       if (l.checker) res = { ok: true, binary: Buffer.from(l.checker, 'base64') };
-      else if (l.compile === 'error') res = { ok: false, log: l.log };
+      else if (l.compile === 'error') res = { ok: false, log: l.log ?? '' };
       else return;
       return false;
     });
@@ -111,17 +116,20 @@ export async function compileChecker(source, { spawnRunner: runner = spawnRunner
 
 export function startWorker(db, opts) {
   let stopped = false;
+  const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   (async () => {
     while (!stopped) {
-      const sub = nextQueued(db);
-      if (!sub) { await new Promise((ok) => setTimeout(ok, 500)); continue; }
-      const problem = db.prepare('SELECT * FROM problems WHERE id=?').get(sub.problem_id);
+      let sub;
       try {
+        sub = nextQueued(db);
+        if (!sub) { await sleep(500); continue; }
+        const problem = db.prepare('SELECT * FROM problems WHERE id=?').get(sub.problem_id);
         if (!problem) throw new Error('problem gone');
         await judgeSubmission(db, sub, problem, opts);
       } catch (e) {
-        console.error('judge failed', e);
-        db.prepare("UPDATE submissions SET status='done', verdict='IE', score=0 WHERE id=?").run(sub.id);
+        console.error('judge worker error', e);
+        try { if (sub) db.prepare("UPDATE submissions SET status='done', verdict='IE', score=0 WHERE id=?").run(sub.id); } catch (e2) { console.error(e2); }
+        await sleep(200);
       }
     }
   })();
