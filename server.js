@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Router, serveStatic } from './src/router.js';
 import { openDb } from './src/db.js';
+import { requeueStuck, startWorker, spawnRunner } from './src/judge.js';
 import * as authRoutes from './src/routes/auth.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,8 @@ export function createServer({ db, dataDir, spawnRunner }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dataDir = process.env.CHAM_DATA ?? join(root, 'data');
   const db = openDb(process.env.CHAM_DB ?? join(root, 'data', 'cham.db'));
-  const server = createServer({ db, dataDir /* , spawnRunner: Task 4 */ });
-  // TODO(Task 4): start the judge worker here: startWorker({ db, dataDir, spawnRunner }).
+  const server = createServer({ db, dataDir, spawnRunner });
+  requeueStuck(db);
+  startWorker(db, { dataDir, spawnRunner });
   server.listen(Number(process.env.PORT ?? 3000), () => console.log(`Chấm: http://localhost:${server.address().port}`));
 }

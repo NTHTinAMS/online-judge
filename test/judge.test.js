@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openDb } from '../src/db.js';
+import { scoreSubmission } from '../src/scoring.js';
+import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, spawnRunner as dockerRunner } from '../src/judge.js';
+
+const skip = spawnSync('docker', ['info']).status !== 0 && 'docker not running';
+const G = [{ dir: 'sample', points: 0, tests: 1, sample: true }, { dir: 'sub1', points: 40, tests: 2, sample: false }, { dir: 'sub2', points: 60, tests: 2, sample: false }];
+const r = (g, t, v, extra = {}) => ({ g, t, v, time_ms: 10, mem_kb: 100, note: '', ...extra });
+const allAC = [r(0, 1, 'AC'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'AC'), r(2, 2, 'AC')];
+
+test('scoreSubmission', () => {
+  assert.deepEqual(scoreSubmission(G, [r(0, 1, 'AC'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'AC'), r(2, 2, 'TLE', { time_ms: 1000 })]), { score: 40, verdict: 'TLE', time_ms: 1000, memory_kb: 100 });
+  assert.deepEqual(scoreSubmission(G, allAC), { score: 100, verdict: 'AC', time_ms: 10, memory_kb: 100 });
+  assert.equal(scoreSubmission(G, [r(0, 1, 'WA'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'AC'), r(2, 2, 'AC')]).verdict, 'WA');
+  assert.equal(scoreSubmission(G, [r(0, 1, 'WA'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'AC'), r(2, 2, 'AC')]).score, 100);
+  // skipped tests count as not-AC but never as the verdict
+  assert.deepEqual(scoreSubmission(G, [r(0, 1, 'AC'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'WA'), r(2, 2, 'SK', { time_ms: 0 })]).verdict, 'WA');
+});
+
+function setup() {
+  const db = openDb(':memory:');
+  db.prepare("INSERT INTO users(id,username,name,pass,created_at) VALUES(1,'a','A','x',0),(2,'b','B','x',0)").run();
+  db.prepare('INSERT INTO problems(id,code,title,groups,created_at) VALUES(1,?,?,?,0)').run('p', 'P', JSON.stringify(G));
+  return db;
+}
+const addSub = (db, { user = 1, status = 'queued', rejudge = 0 } = {}) =>
+  Number(db.prepare("INSERT INTO submissions(user_id,problem_id,lang,source,status,rejudge,created_at) VALUES(?,1,'cpp17','int main(){}',?,?,0)").run(user, status, rejudge).lastInsertRowid);
+const get = (db, id) => db.prepare('SELECT * FROM submissions WHERE id=?').get(id);
+const prob = (db) => db.prepare('SELECT * FROM problems WHERE id=1').get();
+const fake = (lines, { gate, throwAt } = {}) => async function* (args) {
+  fake.args = args;
+  for (const [i, l] of lines.entries()) {
+    if (i === throwAt) throw new Error('runner crashed');
+    if (gate && i === gate.at) await gate.p;
+    yield l;
+  }
+};
+const dataDir = tmpdir();
+
+test('judgeSubmission streams results', async () => {
+  const db = setup(); const id = addSub(db);
+  let release; const gate = { at: 3, p: new Promise((ok) => (release = ok)) };
+  const lines = [{ compile: 'ok' }, r(0, 1, 'AC'), r(1, 1, 'AC'), ...allAC.slice(2), { done: true }];
+  const seen = [];
+  const run = fake(lines, { gate });
+  const spawn = async function* (a) { for await (const l of run(a)) { yield l; if (l.t) seen.push(l); } };
+  const p = judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: spawn });
+  while (seen.length < 2) await new Promise((ok) => setTimeout(ok, 5));
+  await new Promise((ok) => setTimeout(ok, 20));
+  const mid = get(db, id);
+  assert.equal(mid.status, 'judging');
+  assert.equal(JSON.parse(mid.results).length, 2);
+  release(); await p;
+  const end = get(db, id);
+  assert.equal(end.status, 'done'); assert.equal(end.verdict, 'AC'); assert.equal(end.score, 100);
+  assert.match(fake.args.name, /^cham-\d+-/);
+});
+
+test('note only kept for sample groups', async () => {
+  const db = setup(); const id = addSub(db);
+  const lines = [{ compile: 'ok' }, r(0, 1, 'WA', { note: 'sample note', out: '5' }), r(1, 1, 'WA', { note: 'secret answer' }), r(1, 2, 'SK'), r(2, 1, 'AC'), r(2, 2, 'AC'), { done: true }];
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: fake(lines) });
+  const res = JSON.parse(get(db, id).results);
+  assert.equal(res[0].note, 'sample note'); assert.equal(res[0].out, '5');
+  assert.ok(!('note' in res[1]) || res[1].note === '');
+  assert.ok(!JSON.stringify(res).includes('secret answer'));
+});
+
+test('compile error', async () => {
+  const db = setup(); const id = addSub(db);
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: fake([{ compile: 'error', log: 'oops' }]) });
+  const s = get(db, id);
+  assert.deepEqual([s.status, s.verdict, s.score, s.compile_log], ['done', 'CE', 0, 'oops']);
+});
+
+test('runner crash → IE, job dir removed', async () => {
+  const db = setup(); const id = addSub(db);
+  const before = readdirSync(tmpdir()).filter((n) => n.startsWith('cham-job-')).length;
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: fake([{ compile: 'ok' }, r(0, 1, 'AC')], { throwAt: 1 }) });
+  const s = get(db, id);
+  assert.deepEqual([s.status, s.verdict], ['done', 'IE']);
+  assert.equal(readdirSync(tmpdir()).filter((n) => n.startsWith('cham-job-')).length, before);
+});
+
+test('missing done → IE', async () => {
+  const db = setup(); const id = addSub(db);
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: fake([{ compile: 'ok' }, r(0, 1, 'AC')]) });
+  assert.equal(get(db, id).verdict, 'IE');
+});
+
+test('watchdog aborts a hung runner → IE', async () => {
+  const db = setup(); const id = addSub(db);
+  let aborted = false;
+  const hang = async function* ({ signal }) { signal.addEventListener('abort', () => (aborted = true)); yield { compile: 'ok' }; await new Promise(() => {}); };
+  await judgeSubmission(db, get(db, id), prob(db), { dataDir, spawnRunner: hang, watchdogMs: 100 });
+  assert.equal(get(db, id).verdict, 'IE'); assert.ok(aborted);
+});
+
+test('compileChecker', async () => {
+  const ok = await compileChecker(Buffer.from('x'), { spawnRunner: fake([{ checker: Buffer.from('BIN').toString('base64') }]) });
+  assert.deepEqual([ok.ok, ok.binary.toString()], [true, 'BIN']);
+  const bad = await compileChecker(Buffer.from('x'), { spawnRunner: fake([{ compile: 'error', log: 'bad' }]) });
+  assert.deepEqual(bad, { ok: false, log: 'bad' });
+});
+
+test('queue order, hasPending, requeueStuck, enqueueRejudge', () => {
+  const db = setup();
+  addSub(db, { rejudge: 1 }); addSub(db, { rejudge: 1 }); addSub(db, { rejudge: 1 }); const n = addSub(db);
+  assert.equal(nextQueued(db).id, n);
+  assert.equal(hasPending(db, 2), false);
+  assert.equal(hasPending(db, 1), true);
+  db.exec("UPDATE submissions SET status='judging' WHERE id=4");
+  requeueStuck(db);
+  assert.equal(get(db, 4).status, 'queued');
+  db.exec("UPDATE submissions SET status='done', verdict='AC', score=100, results='[1]'");
+  enqueueRejudge(db, 1);
+  const s = get(db, 1);
+  assert.deepEqual([s.status, s.rejudge, s.verdict, s.score, s.results], ['queued', 1, null, null, '[]']);
+  assert.equal(nextQueued(db).id, 1);
+  assert.equal(hasPending(db, 1), false);
+});
+
+test('startWorker judges queued submissions', async () => {
+  const db = setup(); const id = addSub(db);
+  const w = startWorker(db, { dataDir, spawnRunner: fake([{ compile: 'error', log: 'x' }]) });
+  for (let i = 0; i < 100 && get(db, id).status !== 'done'; i++) await new Promise((ok) => setTimeout(ok, 20));
+  w.stop();
+  assert.equal(get(db, id).verdict, 'CE');
+});
+
+test('end-to-end AC through docker', { skip }, async () => {
+  const dd = mkdtempSync(join(tmpdir(), 'cham-e2e-'));
+  try {
+    for (const [d, i, o] of [['sample', '1 2\n', '3\n'], ['sub1', '2 3\n', '5\n']]) {
+      mkdirSync(join(dd, 'problems', '1', 'tests', d), { recursive: true });
+      writeFileSync(join(dd, 'problems', '1', 'tests', d, '1.in'), i);
+      writeFileSync(join(dd, 'problems', '1', 'tests', d, '1.out'), o);
+    }
+    const db = setup();
+    db.prepare('UPDATE problems SET groups=? WHERE id=1').run(JSON.stringify([{ dir: 'sample', points: 0, tests: 1, sample: true }, { dir: 'sub1', points: 100, tests: 1, sample: false }]));
+    const id = addSub(db);
+    db.prepare('UPDATE submissions SET source=? WHERE id=?').run('#include <cstdio>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);printf("%lld\\n",a+b);}', id);
+    await judgeSubmission(db, get(db, id), prob(db), { dataDir: dd, spawnRunner: dockerRunner });
+    const s = get(db, id);
+    assert.deepEqual([s.status, s.verdict, s.score], ['done', 'AC', 100]);
+    assert.equal(JSON.parse(s.results).length, 2);
+  } finally { rmSync(dd, { recursive: true, force: true }); }
+});
