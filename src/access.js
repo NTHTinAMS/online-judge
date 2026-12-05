@@ -20,7 +20,8 @@ export function canSeeSubmission(db, viewer, sub, now) {
   return contestState(db.prepare('SELECT * FROM contests WHERE id=?').get(sub.contest_id), now) === 'ended';
 }
 
-export const canSeeCode = (viewer, sub) => viewer?.id === sub.user_id;
+// Setters (teachers) review every student's code; students see only their own.
+export const canSeeCode = (viewer, sub) => viewer?.id === sub.user_id || !!viewer?.setter;
 
 export function joinContest(db, user, contest, code, now) {
   if (contest.invite_code && code !== contest.invite_code) return { error: 'Mã mời không đúng' };

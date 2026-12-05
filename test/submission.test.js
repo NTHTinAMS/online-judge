@@ -52,8 +52,12 @@ test('submission page: author sees escaped source, others see the verdict only',
     assert.equal(other.status, 200);
     assert.match(other.text, /Chấp nhận/);
     assert.doesNotMatch(other.text, /SECRETSRC/);
-    assert.match(other.text, /Mã nguồn chỉ hiển thị với người nộp/);
+    assert.match(other.text, /Mã nguồn chỉ hiển thị với người nộp và giáo viên/);
     assert.doesNotMatch(await (await t.req(`/submissions/${id}`)).text(), /SECRETSRC/);
+    const teacher = (await t.page(`/submissions/${id}`, t.teacher)).text; // setters review every student's code
+    assert.match(teacher, /SECRETSRC/);
+    assert.match(teacher, /&lt;\/pre&gt;&lt;script&gt;bad\(\)/);
+    assert.match(teacher, /Chỉ người nộp và giáo viên xem được mã này/);
     assert.equal((await t.req('/submissions/999')).status, 404);
     assert.equal((await t.req('/submissions/abc')).status, 404);
   } finally { await t.close(); }
@@ -117,9 +121,10 @@ test('compile error page shows the escaped compile log and no test strip', async
     for (const as of [t.bob, undefined]) {
       const other = (await t.page(`/submissions/${id}`, as)).text;
       assert.match(other, /Lỗi biên dịch/);
-      assert.match(other, /Nhật ký biên dịch chỉ hiển thị với người nộp/);
+      assert.match(other, /Nhật ký biên dịch chỉ hiển thị với người nộp và giáo viên/);
       assert.doesNotMatch(other, /expected &#39;;&#39;|main\.cpp:3:5/);
     }
+    assert.match((await t.page(`/submissions/${id}`, t.teacher)).text, /expected &#39;;&#39; &lt;script&gt;/);
   } finally { await t.close(); }
 });
 

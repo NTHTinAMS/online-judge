@@ -58,10 +58,11 @@ test("others' contest submissions hidden until end", () => {
   assert.equal(canSeeSubmission(db, user(2), { ...s, contest_id: null }, mid), true);
 });
 
-test('code visible only to author', () => {
+test('code visible to its author and to setters only', () => {
   assert.equal(canSeeCode(user(1), { user_id: 1 }), true);
   assert.equal(canSeeCode(user(2), { user_id: 1 }), false);
-  assert.equal(canSeeCode(user(3, 1), { user_id: 1 }), false);
+  assert.equal(canSeeCode(null, { user_id: 1 }), false);
+  assert.equal(canSeeCode(user(3, 1), { user_id: 1 }), true);
 });
 
 test('wrong invite code', () => {

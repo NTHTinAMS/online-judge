@@ -13,7 +13,7 @@ function load(ctx) {
   if (!sub || !canSeeSubmission(db, user, sub, ctx.now)) return null;
   const problem = db.prepare('SELECT * FROM problems WHERE id=?').get(sub.problem_id);
   const showCode = canSeeCode(user, sub);
-  // Input / expected output of failed tests, read ONLY for sample groups and only for the author:
+  // Input / expected output of failed tests, read ONLY for sample groups and only for the author or a setter:
   // hidden test files are never opened here.
   const groups = JSON.parse(problem.groups), files = {};
   if (showCode) for (const x of JSON.parse(sub.results || '[]')) {
