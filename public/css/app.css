@@ -277,7 +277,7 @@ input[type=file]:hover::file-selector-button { border-color: var(--ink-4); }
 .cstop.part a[data-n]::after { content: attr(data-n); position: absolute; top: -8px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--amber-ink); color: var(--bg); font: 700 11px/16px var(--f-sign); text-align: center; }
 
 /* ---------- Problem layout ---------- */
-.problem { display: grid; grid-template-columns: minmax(0, 1fr) 640px; }
+.problem { display: grid; grid-template-columns: minmax(0, 1fr) var(--wb, 640px); } /* --wb: the divider's stored width */
 .statement { padding: 32px 56px 120px; min-width: 0; }
 .workbench {
   position: sticky; top: var(--top); height: calc(100vh - var(--top));
@@ -611,9 +611,27 @@ label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
 .editor:focus-within { outline: 2px solid var(--cobalt); outline-offset: -2px; border-radius: 0; }
 .gutter { flex: none; width: 52px; padding: 12px 18px 40px 0; text-align: right; color: var(--ink-4); font: inherit; overflow: hidden; user-select: none; } /* extra bottom room: the textarea's scrollbar */
 .editor textarea {
+  position: relative; /* above the highlight layer */
   flex: 1; min-width: 0; padding: 12px 16px 12px 0; border: 0; outline: 0; resize: none; background: none;
   font: inherit; color: var(--ink); caret-color: var(--cobalt); white-space: pre; overflow: auto; tab-size: 4;
 }
+/* syntax colours: the textarea's text turns transparent over a highlighted copy moved with its scroll */
+.ed-area { flex: 1; min-width: 0; display: flex; position: relative; overflow: hidden; }
+.ed-hl { position: absolute; top: 0; left: 0; padding: 12px 16px 12px 0; font: inherit; color: var(--ink); pointer-events: none; will-change: transform; }
+.ed-hl .l { min-height: 1lh; padding-right: 0; }
+.ed-hl .l::before { content: none; }
+.editor.hl textarea, .editor.hl textarea::selection { color: transparent; }
+/* resizing: editor height grip, statement/workbench divider */
+.ed-grip { flex: none; position: relative; height: 10px; background: var(--bg-sunk); cursor: row-resize; touch-action: none; }
+.ed-grip::after { content: ''; position: absolute; left: 50%; top: 4px; width: 36px; height: 2px; margin-left: -18px; border-radius: 1px; background: var(--rule-2); transition: background-color .15s; }
+.ed-grip:hover::after, .ed-grip.drag::after { background: var(--ink-4); }
+.ed-grip:focus-visible { outline-offset: -2px; border-radius: 0; }
+.ed-grip:focus-visible::after { background: var(--cobalt); }
+.split { position: absolute; top: 0; bottom: 0; left: -6px; z-index: 3; width: 11px; cursor: col-resize; touch-action: none; }
+.split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 3px; background: transparent; transition: background-color .15s; }
+.split:hover::after, .split.drag::after { background: var(--rule-2); }
+.split:focus-visible { outline: 0; }
+.split:focus-visible::after { background: var(--cobalt); }
 .ed-hint.bad { color: var(--scarlet); font-weight: 500; }
 /* a long subtask packs its stations tighter (down to 12px), then scrolls instead of widening the workbench */
 .journey .network { overflow: auto hidden; }
@@ -662,6 +680,7 @@ label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
   .ed-hint { display: none; }
   .ed-hint.bad { display: block; }
   .editor { height: calc(14 * 13px * 1.75 + 24px); } /* 14 lines; the gutter clips to it */
+  .split { display: none; }
   .journey { padding: 16px 14px 18px; }
   .journey .branch { grid-template-columns: 26px minmax(0, max-content) auto; }
   .journey .stop { flex-basis: 16px; min-width: 9px; }

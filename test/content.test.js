@@ -4,6 +4,7 @@ import { readZip } from '../src/zip.js';
 import { parseTestZip } from '../src/testdata.js';
 import { renderMarkdown } from '../src/markdown.js';
 import { highlight } from '../src/highlight.js';
+import { highlightHtml } from '../public/js/highlight.js';
 import { firstDiffLine } from '../src/diff.js';
 import { makeZip } from './helpers.js';
 import { openDb } from '../src/db.js';
@@ -158,6 +159,18 @@ test('highlight escapes and marks keywords', () => {
   assert.equal(h.match(/<span class="l">/g).length, 2);
   const p = String(highlight('for i in range(3): print("a<b") # c', 'py3'));
   assert.ok(p.includes('<span class="kw">for</span>') && p.includes('<span class="str">&quot;a&lt;b&quot;</span>') && p.includes('<span class="num">3</span>'));
+});
+
+test('highlight output is unchanged and comes from the tokenizer the browser editor shares', () => {
+  const c = '#include <x>\nint a = 1; char s[] = "str\\"x" ; char c = \'c\'; // a & b\n\nauto p = &a; /* open\nmore';
+  const cHtml = '<span class="l"><span class="kw">#include</span> <span class="str">&lt;x&gt;</span></span><span class="l"><span class="ty">int</span> a = <span class="num">1</span>; <span class="ty">char</span> s[] = <span class="str">&quot;str\\&quot;x&quot;</span> ; <span class="ty">char</span> c = <span class="str">&#39;c&#39;</span>; <span class="cm">// a &amp; b</span></span><span class="l"></span><span class="l"><span class="kw">auto</span> p = &amp;a; <span class="cm">/* open</span></span><span class="l"><span class="cm">more</span></span>';
+  const p = "def f(x):\n    '''doc\n    s''' # x\n    return 'it''s' + 3\n";
+  const pHtml = '<span class="l"><span class="kw">def</span> f(x):</span><span class="l">    <span class="str">&#39;&#39;&#39;doc</span></span><span class="l"><span class="str">    s&#39;&#39;&#39;</span> <span class="cm"># x</span></span><span class="l">    <span class="kw">return</span> <span class="str">&#39;it&#39;</span><span class="str">&#39;s&#39;</span> + <span class="num">3</span></span><span class="l"></span>';
+  assert.equal(String(highlight(c, 'cpp17')), cHtml);
+  assert.equal(String(highlight(p, 'py3')), pHtml);
+  assert.equal(highlightHtml(c, 'cpp20'), cHtml);
+  assert.equal(highlightHtml(p, 'py3'), pHtml);
+  assert.ok(highlightHtml('def g(): # x', 'py3').startsWith('<span class="l"><span class="kw">def</span> g(): <span class="cm"># x</span>'));
 });
 
 test('firstDiffLine', () => {

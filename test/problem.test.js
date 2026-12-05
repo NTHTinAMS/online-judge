@@ -95,6 +95,9 @@ test('problem page: samples from the zip, subtasks with points, escaped title, 4
     assert.doesNotMatch(page, /<script>alert/);
     assert.match(page, /&lt;script&gt;alert/);
     assert.match(page, /<textarea/);
+    assert.match(page, /<pre class="ed-hl" aria-hidden="true">/);
+    assert.match(page, /<div class="split" role="separator" aria-orientation="vertical"[^>]* tabindex="0" aria-label="Kéo để đổi độ rộng"/);
+    assert.match(page, /class="ed-grip" role="separator" aria-orientation="horizontal"/);
     assert.equal((await t.req('/problems/SECRET', { as: t.alice })).status, 404);
     assert.equal((await t.req('/problems/NOPE', { as: t.alice })).status, 404);
     assert.equal((await t.req('/problems/SECRET', { as: t.teacher })).status, 200);
@@ -121,6 +124,7 @@ test('logged-out problem page is read-only with a login link', async () => {
     assert.match(page, /Đăng nhập để nộp/);
     assert.match(page, /href="\/login\?next=%2Fproblems%2FCAPDOI"/);
     assert.doesNotMatch(page, /<textarea(?![^>]*disabled)/);
+    assert.doesNotMatch(page, /role="separator"/);
   } finally { await t.close(); }
 });
 

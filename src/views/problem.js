@@ -54,13 +54,15 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
   </article>
 
   <section class="workbench" aria-label="Viết và nộp bài"${user ? html` data-code="${problem.code}"` : ''}>
+    ${user ? html`<div class="split" role="separator" aria-orientation="vertical" aria-valuemin="30" aria-valuemax="70" tabindex="0" aria-label="Kéo để đổi độ rộng"></div>` : ''}
     <div class="ed-bar">
       <label class="select"><span class="sr">Ngôn ngữ</span><select id="lang"${user ? '' : html` disabled`}>${LANGS.map((l) => html`<option value="${l}"${l === lang ? html` selected` : ''}>${langLabel(l)}</option>`)}</select>${icon('down')}</label>
       ${user ? html`<label class="btn btn-ghost file-btn">${icon('upload')}Tải file lên<input class="sr" type="file" id="file" accept=".cpp,.cc,.cxx,.h,.py,.txt"></label>`
         : html`<button class="btn btn-ghost" type="button" disabled>${icon('upload')}Tải file lên</button>`}
       <span class="ed-file" id="ed-file" aria-live="polite"></span>
     </div>
-    ${user ? html`<div class="code editor"><pre class="gutter" aria-hidden="true">1</pre><textarea id="src" aria-label="Mã nguồn" aria-describedby="ed-keys" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">${sub?.source ?? ''}</textarea></div>
+    ${user ? html`<div class="code editor"><pre class="gutter" aria-hidden="true">1</pre><div class="ed-area"><pre class="ed-hl" aria-hidden="true"></pre><textarea id="src" aria-label="Mã nguồn" aria-describedby="ed-keys" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">${sub?.source ?? ''}</textarea></div></div>
+    <div class="ed-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Kéo để đổi chiều cao ô soạn thảo"></div>
     <p class="sr" id="ed-keys">Phím Tab chèn 4 dấu cách; nhấn Esc rồi Tab để rời ô soạn thảo. Ctrl Enter để nộp bài.</p>`
       : html`<pre class="code" aria-label="Mã nguồn (chỉ đọc)"><code><span class="l"><span class="cm">// Đăng nhập để viết code và nộp bài.</span></span><span class="l"><span class="cm">// Bạn vẫn đọc được toàn bộ đề bài khi chưa đăng nhập.</span></span></code></pre>`}
     <div class="ed-actions">
