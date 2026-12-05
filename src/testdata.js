@@ -6,7 +6,7 @@ export function parseTestZip(entries) {
   const items = [];
   for (const e of entries) {
     const name = e.name.replaceAll('\\', '/');
-    const segs = name.split('/').filter(Boolean);
+    const segs = name.split('/').filter((s) => s && s !== '.');
     if (name.startsWith('/') || /^[A-Za-z]:/.test(name) || segs.includes('..')) return { error: `Đường dẫn không hợp lệ trong file zip: ${e.name}` };
     if (segs[0] === '__MACOSX' || segs.some((s) => s.startsWith('.')) || segs.at(-1) === 'Thumbs.db') continue;
     total += e.data.length;
@@ -26,6 +26,7 @@ export function parseTestZip(entries) {
     if (!m) continue;
     const g = byDir.get(segs[0]) ?? new Map();
     byDir.set(segs[0], g);
+    if (g.get(+m[1])?.[m[2]]) return { error: `Trùng số test: ${segs[0]}/${+m[1]}.${m[2]} xuất hiện hai lần (ví dụ 01.${m[2]} và 1.${m[2]})` };
     g.set(+m[1], { ...g.get(+m[1]), [m[2]]: data });
   }
 
@@ -34,10 +35,11 @@ export function parseTestZip(entries) {
   let k = 0;
   for (const dir of dirs) {
     const nums = [...byDir.get(dir).keys()].sort((a, b) => a - b);
-    for (const n of nums) {
+    for (const [i, n] of nums.entries()) {
       const t = byDir.get(dir).get(n);
       if (!t.in || !t.out) return { error: `Thiếu ${dir}/${n}.${t.in ? 'out' : 'in'} (đi cùng ${dir}/${n}.${t.in ? 'in' : 'out'})` };
-      files.push({ path: `${dir}/${n}.in`, data: t.in }, { path: `${dir}/${n}.out`, data: t.out });
+      // runner, samples and diff read 1..tests, so renumber by numeric order
+      files.push({ path: `${dir}/${i + 1}.in`, data: t.in }, { path: `${dir}/${i + 1}.out`, data: t.out });
     }
     const sample = dir.startsWith('sample');
     groups.push({ dir, label: sample ? 'Ví dụ' : `Subtask ${++k}`, points: 0, note: '', tests: nums.length, sample });

@@ -22,8 +22,29 @@ test('parseTestZip groups', () => {
   assert.deepEqual(r.groups.map((g) => g.dir), ['sample', 'sub1', 'sub2']);
   assert.deepEqual(r.groups.map((g) => g.label), ['Ví dụ', 'Subtask 1', 'Subtask 2']);
   assert.deepEqual(r.groups.map((g) => g.tests), [2, 2, 1]);
-  assert.deepEqual(r.files.filter((f) => f.path.startsWith('sub1/') && f.path.endsWith('.in')).map((f) => f.path), ['sub1/2.in', 'sub1/10.in']);
+  assert.deepEqual(r.files.filter((f) => f.path.startsWith('sub1/') && f.path.endsWith('.in')).map((f) => f.path), ['sub1/1.in', 'sub1/2.in']);
   assert.equal(r.checker, null);
+});
+
+test('parseTestZip renumbers tests 1..n in numeric order', () => {
+  const zip = (names) => names.map((n) => ({ name: n, data: Buffer.from(n) }));
+  const files = (r) => Object.fromEntries(r.files.map((f) => [f.path, f.data.toString()]));
+  // gapped numbers keep their numeric order
+  assert.deepEqual(files(parseTestZip(zip(['sub1/10.in', 'sub1/10.out', 'sub1/2.in', 'sub1/2.out']))),
+    { 'sub1/1.in': 'sub1/2.in', 'sub1/1.out': 'sub1/2.out', 'sub1/2.in': 'sub1/10.in', 'sub1/2.out': 'sub1/10.out' });
+  // 0-based numbering
+  assert.deepEqual(Object.keys(files(parseTestZip(zip(['sample/0.in', 'sample/0.out', 'sample/1.in', 'sample/1.out'])))),
+    ['sample/1.in', 'sample/1.out', 'sample/2.in', 'sample/2.out']);
+  // a "./" prefix is not a hidden folder
+  const dot = parseTestZip(zip(['./sample/1.in', './sample/1.out']));
+  assert.deepEqual(dot.groups.map((g) => [g.dir, g.tests]), [['sample', 1]]);
+  // Windows PowerShell 5.1 Compress-Archive writes "\" separators
+  assert.deepEqual(Object.keys(files(parseTestZip(zip(['DE\\sub1\\3.in', 'DE\\sub1\\3.out', 'DE\\sub2\\1.in', 'DE\\sub2\\1.out'])))),
+    ['sub1/1.in', 'sub1/1.out', 'sub2/1.in', 'sub2/1.out']);
+});
+
+test('parseTestZip rejects duplicate test numbers', () => {
+  assert.match(parseTestZip(entries(['sub1/01.in', 'sub1/01.out', 'sub1/1.in', 'sub1/1.out'])).error, /sub1\/1\.in/);
 });
 
 test('parseTestZip rejects', () => {

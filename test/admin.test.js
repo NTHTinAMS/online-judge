@@ -92,6 +92,19 @@ test('upload test zip: files, groups, checker; re-upload keeps points', async ()
   } finally { await t.close(); }
 });
 
+test('upload renumbers a gapped zip to 1..n on disk', async () => {
+  const t = await setup();
+  try {
+    await t.post('/admin/problems/new', P);
+    const r = await upload(t, 'CAP_DOI', makeZip([['sub1/3.in', 'x'], ['sub1/3.out', 'y'], ['sub1/7.in', 'p'], ['sub1/7.out', 'q']]));
+    assert.equal(r.status, 200);
+    assert.deepEqual((await r.json()).groups.map((g) => g.tests), [2]);
+    const dir = join(t.dataDir, 'problems', String(t.db.prepare('SELECT id FROM problems').get().id), 'tests/sub1');
+    assert.equal(readFileSync(join(dir, '1.in'), 'utf8'), 'x');
+    assert.equal(readFileSync(join(dir, '2.out'), 'utf8'), 'q');
+  } finally { await t.close(); }
+});
+
 test('bad zip or failing checker returns 400 and leaves old tests alone', async () => {
   const t = await setup([{ compile: 'error', log: 'checker.cpp:1: error' }]);
   try {
