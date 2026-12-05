@@ -24,14 +24,14 @@ export function adminHome({ user, problems, contests, users, q, msg, err }) {
     <div class="actions"><a class="btn btn-sec" href="/admin/contests/new">Contest mới</a><a class="btn btn-pri" href="/admin/problems/new">Bài tập mới</a></div></div>
   ${flash(msg || err, !!err)}
   <section class="admin-sec" aria-labelledby="h-problems"><h2 id="h-problems">Bài tập</h2>
-    ${problems.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Mã</th><th>Tên bài</th><th>Hiển thị</th><th class="num">Test</th><th><span class="sr">Liên kết</span></th></tr></thead><tbody>
-    ${problems.map((p) => html`<tr><td class="mono"><a href="/admin/problems/${p.code}">${p.code}</a></td><td>${p.title}</td><td class="meta">${p.public ? 'Công khai' : 'Riêng tư'}</td><td class="num">${p.tests}</td>
+    ${problems.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Mã</th><th>Tên bài</th><th class="wide">Hiển thị</th><th class="num">Test</th><th><span class="sr">Liên kết</span></th></tr></thead><tbody>
+    ${problems.map((p) => html`<tr><td class="pcode"><a href="/admin/problems/${p.code}">${p.code}</a></td><td>${p.title}</td><td class="meta wide">${p.public ? 'Công khai' : 'Riêng tư'}</td><td class="num">${p.tests}</td>
       <td class="meta"><a class="link" href="/admin/problems/${p.code}">Sửa</a> <a class="link" href="/problems/${p.code}">Xem</a></td></tr>`)}</tbody></table></div>`
     : html`<div class="empty"><p>Chưa có bài tập nào.</p></div>`}
   </section>
   <section class="admin-sec" aria-labelledby="h-contests"><h2 id="h-contests">Contest</h2>
-    ${contests.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên</th><th>Thể thức</th><th>Bắt đầu</th><th class="num">Phút</th><th><span class="sr">Liên kết</span></th></tr></thead><tbody>
-    ${contests.map((c) => html`<tr><td>${c.name}</td><td class="meta">${c.format.toUpperCase()}</td><td class="meta">${formatTime(c.start_at)}</td><td class="num">${(c.end_at - c.start_at) / 60000}</td>
+    ${contests.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Tên</th><th class="wide">Thể thức</th><th>Bắt đầu</th><th class="num wide">Phút</th><th><span class="sr">Liên kết</span></th></tr></thead><tbody>
+    ${contests.map((c) => html`<tr><td>${c.name}</td><td class="meta wide">${c.format.toUpperCase()}</td><td class="meta">${formatTime(c.start_at)}</td><td class="num wide">${(c.end_at - c.start_at) / 60000}</td>
       <td class="meta"><a class="link" href="/admin/contests/${c.id}">Sửa</a> <a class="link" href="/contests/${c.id}">Xem</a></td></tr>`)}</tbody></table></div>`
     : html`<div class="empty"><p>Chưa có contest nào.</p></div>`}
   </section>

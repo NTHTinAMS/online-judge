@@ -19,8 +19,8 @@ export function problemList({ user, problems, q }) {
   return layout({ title: 'Bài tập', user, active: 'problems', body: html`<div class="page">
   <div class="page-head"><div><h1>Bài tập</h1><p>${q ? `Kết quả tìm “${q}”` : `${problems.length} bài`}</p></div>
     <form class="admin-search" method="get" action="/problems" role="search"><label class="sr" for="pq">Tìm bài</label><input class="input" id="pq" type="search" name="q" value="${q}" placeholder="Tên bài hoặc mã" autocomplete="off"><button class="btn btn-sec">Tìm</button></form></div>
-  ${problems.length ? html`<div class="table-wrap"><table class="table plist"><thead><tr><th>Mã</th><th>Tên bài</th><th class="num">Điểm</th><th class="num">Đã giải</th>${user ? html`<th>Của bạn</th>` : ''}</tr></thead><tbody>
-  ${problems.map((p) => html`<tr><td class="mono meta"><a href="/problems/${p.code}">${p.code}</a></td><td><a class="pname" href="/problems/${p.code}">${p.title}</a></td><td class="num">${p.max}</td><td class="num">${p.solved}</td>${user ? html`<td>${mine(p)}</td>` : ''}</tr>`)}
+  ${problems.length ? html`<div class="table-wrap"><table class="table plist"><thead><tr><th>Mã</th><th>Tên bài</th><th class="num wide">Điểm</th><th class="num">Đã giải</th>${user ? html`<th>Của bạn</th>` : ''}</tr></thead><tbody>
+  ${problems.map((p) => html`<tr><td class="pcode meta"><a href="/problems/${p.code}">${p.code}</a></td><td><a class="pname" href="/problems/${p.code}">${p.title}</a></td><td class="num wide">${p.max}</td><td class="num">${p.solved}</td>${user ? html`<td>${mine(p)}</td>` : ''}</tr>`)}
   </tbody></table></div>`
   : q ? html`<div class="empty"><p>Không có bài nào khớp “${q}”.</p><a class="btn btn-sec" href="/problems">Xem tất cả bài tập</a></div>`
     : emptyState('Chưa có bài tập nào được công khai.')}

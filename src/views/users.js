@@ -26,7 +26,7 @@ export function profilePage({ user, person, solved, total, rank, subs }) {
   <div class="facts"><span>Đã giải <b>${total}</b> bài</span><span>Đã nộp <b>${subs}</b> lần</span>${rank ? html`<span>Hạng <b>${rank}</b></span>` : ''}</div>
   <div class="section-h"><h2>Bài đã giải</h2>${total > solved.length ? html`<span>Còn ${total - solved.length} bài bạn chưa xem được.</span>` : ''}</div>
   ${solved.length ? html`<div class="table-wrap"><table class="table plist"><thead><tr><th>Mã</th><th>Tên bài</th></tr></thead><tbody>
-  ${solved.map((p) => html`<tr><td class="mono meta"><a href="/problems/${p.code}">${p.code}</a></td><td><a class="pname" href="/problems/${p.code}">${p.title}</a></td></tr>`)}
+  ${solved.map((p) => html`<tr><td class="pcode meta"><a href="/problems/${p.code}">${p.code}</a></td><td><a class="pname" href="/problems/${p.code}">${p.title}</a></td></tr>`)}
   </tbody></table></div>`
   : emptyState(own ? 'Bạn chưa giải trọn điểm bài nào.' : 'Chưa giải trọn điểm bài nào.', own ? { href: '/problems', label: 'Xem bài tập' } : null)}
 </div>`;
