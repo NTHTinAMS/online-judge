@@ -1,0 +1,79 @@
+import { readFileSync, statSync } from 'node:fs';
+import { resolve, sep, extname } from 'node:path';
+import { html } from './html.js';
+import { layout } from './views/layout.js';
+import { userFromRequest as userFromReq } from './auth.js';
+
+const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.webp': 'image/webp' };
+
+export function send(res, status, body, type = 'text/html; charset=utf-8') {
+  res.writeHead(status, { 'content-type': type });
+  res.end(String(body));
+}
+export const json = (res, obj, status = 200) => send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8');
+export function redirect(res, url, status = 302) {
+  res.writeHead(status, { location: url });
+  res.end();
+}
+
+export function readBody(req, limitBytes) {
+  return new Promise((ok, fail) => {
+    const chunks = [];
+    let n = 0;
+    req.on('data', (c) => {
+      n += c.length;
+      if (n > limitBytes) { fail({ status: 413 }); req.resume(); } else chunks.push(c);
+    });
+    req.on('end', () => ok(Buffer.concat(chunks)));
+    req.on('error', fail);
+  });
+}
+export const parseForm = (buf) => Object.fromEntries(new URLSearchParams(buf.toString('utf8')));
+
+export function serveStatic(res, rootDir, urlPath) {
+  let p;
+  try { p = decodeURIComponent(urlPath); } catch { return notFound(res); }
+  const root = resolve(rootDir);
+  const file = resolve(root, '.' + p);
+  if (p.includes('\0') || p.split(/[\\/]/).includes('..') || !file.startsWith(root + sep)) return notFound(res);
+  try {
+    if (!statSync(file).isFile()) return notFound(res);
+    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'public, max-age=86400' });
+    res.end(readFileSync(file));
+  } catch { notFound(res); }
+}
+
+export function notFound(res, user = null) {
+  send(res, 404, layout({ title: 'Không tìm thấy', user, body: html`<h1>404</h1><p>Không tìm thấy trang này.</p>` }));
+}
+
+export class Router {
+  routes = [];
+  get(pattern, fn) { this.routes.push(['GET', pattern.split('/'), fn]); }
+  post(pattern, fn) { this.routes.push(['POST', pattern.split('/'), fn]); }
+
+  async handle(req, res, ctxBase) {
+    const url = new URL(req.url, 'http://x');
+    const user = ctxBase.db ? userFromReq(ctxBase.db, req) : null;
+    try {
+      if (req.method === 'POST' && req.headers.origin) {
+        let ok = false;
+        try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {}
+        if (!ok) return send(res, 403, 'Forbidden', 'text/plain; charset=utf-8');
+      }
+      const segs = url.pathname.split('/');
+      for (const [method, pat, fn] of this.routes) {
+        if (method !== req.method || pat.length !== segs.length) continue;
+        const params = {};
+        if (!pat.every((p, i) => p[0] === ':' ? (params[p.slice(1)] = decodeURIComponent(segs[i])) !== '' : p === segs[i])) continue;
+        return await fn({ ...ctxBase, req, res, params, query: url.searchParams, user, now: Date.now() });
+      }
+      notFound(res, user);
+    } catch (e) {
+      if (res.headersSent) return res.destroy();
+      if (e?.status === 413) return send(res, 413, 'Nội dung quá lớn', 'text/plain; charset=utf-8');
+      console.error(e);
+      send(res, 500, 'Lỗi máy chủ', 'text/plain; charset=utf-8');
+    }
+  }
+}

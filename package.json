@@ -1,0 +1,10 @@
+{
+  "name": "cham",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "judge-image": "docker build -t cham-judge judge"
+  }
+}
