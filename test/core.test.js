@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
+import { connect } from 'node:net';
+import http from 'node:http';
+import { Router } from '../src/router.js';
 import { html, raw } from '../src/html.js';
 import { hashPassword, verifyPassword, register } from '../src/auth.js';
 import { openDb } from '../src/db.js';
@@ -87,4 +90,28 @@ test('cli setter', async () => {
     assert.equal(t.db.prepare("SELECT setter FROM users WHERE username='teacher'").get().setter, 1);
     assert.throws(() => execFileSync('node', ['cli.js', 'setter', 'ghost'], { env, stdio: 'pipe' }));
   } finally { await t.close(); }
+});
+
+test('malformed request targets do not crash the server', async () => {
+  const t = await startTestServer();
+  try {
+    const raw = (target) => new Promise((ok) => {
+      const s = connect(new URL(t.url).port, '127.0.0.1', () => s.write(`GET ${target} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+      let out = '';
+      s.on('data', (d) => (out += d)).on('close', () => ok(out.split(' ')[1]));
+    });
+    assert.equal(await raw('//['), '400');
+    assert.equal(await raw('/public/%E0%A4%A'), '404');
+    assert.equal((await fetch(t.url + '/login')).status, 200);
+  } finally { await t.close(); }
+});
+
+test('malformed percent-escape in a route param is 400', async () => {
+  const router = new Router();
+  router.get('/p/:code', () => assert.fail('must not run'));
+  const srv = http.createServer((req, res) => router.handle(req, res, {}));
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    assert.equal((await fetch(`http://127.0.0.1:${srv.address().port}/p/%E0%A4%A`)).status, 400);
+  } finally { srv.closeAllConnections(); srv.close(); }
 });

@@ -53,9 +53,10 @@ export class Router {
   post(pattern, fn) { this.routes.push(['POST', pattern.split('/'), fn]); }
 
   async handle(req, res, ctxBase) {
-    const url = new URL(req.url, 'http://x');
-    const user = ctxBase.db ? userFromReq(ctxBase.db, req) : null;
+    let user = null;
     try {
+      const url = new URL(req.url, 'http://x');
+      user = ctxBase.db ? userFromReq(ctxBase.db, req) : null;
       if (req.method === 'POST' && req.headers.origin) {
         let ok = false;
         try { ok = new URL(req.headers.origin).host === req.headers.host; } catch {}
@@ -71,6 +72,7 @@ export class Router {
       notFound(res, user);
     } catch (e) {
       if (res.headersSent) return res.destroy();
+      if (e instanceof URIError || e?.code === 'ERR_INVALID_URL') return send(res, 400, 'Yêu cầu không hợp lệ', 'text/plain; charset=utf-8');
       if (e?.status === 413) return send(res, 413, 'Nội dung quá lớn', 'text/plain; charset=utf-8');
       console.error(e);
       send(res, 500, 'Lỗi máy chủ', 'text/plain; charset=utf-8');

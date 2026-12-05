@@ -13,7 +13,8 @@ export function createServer({ db, dataDir, spawnRunner }) {
   const router = new Router();
   for (const m of ROUTE_MODULES) m.register(router);
   return http.createServer((req, res) => {
-    const { pathname } = new URL(req.url, 'http://x');
+    let pathname;
+    try { pathname = new URL(req.url, 'http://x').pathname; } catch { res.writeHead(400).end(); return; }
     if (req.method === 'GET' && pathname.startsWith('/public/')) return serveStatic(res, join(root, 'public'), pathname.slice('/public'.length));
     router.handle(req, res, { db, dataDir, spawnRunner });
   });

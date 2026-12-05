@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test",
+    "test": "node --test \"test/*.test.js\"",
     "judge-image": "docker build -t cham-judge judge"
   }
 }
