@@ -11,6 +11,7 @@ export function verifyPassword(pw, stored) {
   const [alg, salt, hash] = String(stored).split('$');
   if (alg !== 'scrypt' || !salt || !hash) return false;
   const want = Buffer.from(hash, 'hex');
+  // shortcut: scryptSync blocks the event loop ~50ms per login and there is no rate limit; move to async scrypt + per-IP limit if exposed beyond the class LAN
   const got = scryptSync(pw, Buffer.from(salt, 'hex'), want.length);
   return timingSafeEqual(got, want);
 }

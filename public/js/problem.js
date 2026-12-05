@@ -103,7 +103,8 @@ async function poll(id, fails) {
   let wait = 700;
   try {
     const r = await fetch(`/submissions/${id}/panel`, { cache: 'no-store' });
-    if (id !== watching || !r.ok) return;
+    if (id !== watching || r.status === 404) return;
+    if (!r.ok) throw new Error(`HTTP ${r.status}`); // 5xx: back off and retry
     const text = await r.text(), status = r.headers.get('x-status');
     if (text !== lastHtml) { lastHtml = text; document.getElementById('journey').outerHTML = text; }
     if (status !== lastStatus) {

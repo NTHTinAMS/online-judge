@@ -15,6 +15,15 @@ export const hasPending = (db, userId) => !!db.prepare("SELECT 1 FROM submission
 export const enqueueRejudge = (db, problemId) => db.prepare(
   "UPDATE submissions SET status='queued', rejudge=1, verdict=NULL, score=NULL, time_ms=NULL, memory_kb=NULL, results='[]', compile_log=NULL WHERE problem_id=? AND status='done'").run(problemId);
 
+// A restart mid-judge leaves the old container running (on Windows killing node does not stop it). Never rejects.
+// shortcut: removes every running cham-judge container on this Docker host, so two Chấm servers on one host disturb each other; label containers per server if that is ever needed
+export const removeStaleContainers = () => new Promise((ok) =>
+  io.execFile('docker', ['ps', '-q', '--filter', 'ancestor=cham-judge', '--filter', 'name=cham-'], { timeout: 10000 }, (err, out) => {
+    const ids = String(out ?? '').split(/\s+/).filter(Boolean);
+    if (err || !ids.length) return ok();
+    io.execFile('docker', ['rm', '-f', ...ids], { timeout: 10000 }, () => ok());
+  }));
+
 // The exact Task 3 container contract. Killing docker.exe does not stop the container on Windows, so abort = `docker rm -f`.
 export async function* spawnRunner({ problemDir, jobDir, memory_mb, hasChecker, name, signal }) {
   const mem = `${memory_mb + 256}m`;
@@ -91,7 +100,7 @@ export async function judgeSubmission(db, sub, problem, { dataDir, spawnRunner: 
       }
     }, graceMs);
   } catch { outcome = 'IE'; } finally {
-    rmSync(jobDir, { recursive: true, force: true });
+    try { rmSync(jobDir, { recursive: true, force: true }); } catch (e) { console.error('cannot remove', jobDir, e.code); } // Windows EBUSY must not turn a verdict into IE
   }
   if (outcome === 'CE') db.prepare("UPDATE submissions SET status='done', verdict='CE', score=0, compile_log=? WHERE id=?").run(compile_log, sub.id);
   else if (outcome === 'IE' || !finished) db.prepare("UPDATE submissions SET status='done', verdict='IE', score=0, results=? WHERE id=?").run(JSON.stringify(results), sub.id);
@@ -116,7 +125,7 @@ export async function compileChecker(source, { spawnRunner: runner = spawnRunner
       return false;
     });
   } catch { /* res stays the generic failure */ } finally {
-    rmSync(dir, { recursive: true, force: true });
+    try { rmSync(dir, { recursive: true, force: true }); } catch (e) { console.error('cannot remove', dir, e.code); }
   }
   return res;
 }

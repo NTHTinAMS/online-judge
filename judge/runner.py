@@ -43,15 +43,15 @@ def killall():
             return
 
 
-def compile_src(cmd, name, src):
+def compile_src(cmd, name, src, limit=10):
     with open(f'{BOX}/{name}', 'wb') as f:
         f.write(src)
     try:
         r = subprocess.run(cmd, cwd=BOX, env=ENV, preexec_fn=drop, stdin=subprocess.DEVNULL,
-                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limit)
         log = None if r.returncode == 0 else r.stdout[:16384].decode(errors='replace')
     except subprocess.TimeoutExpired:
-        log = 'Biên dịch quá 10 giây'
+        log = f'Biên dịch quá {limit} giây'
     killall()
     return log
 
@@ -133,7 +133,7 @@ os.chown(BOX, NOBODY, NOBODY)
 src = open('/secret/job/source', 'rb').read()
 
 if job.get('compile_checker'):
-    log = compile_src(['g++', '-O2', '-pipe', '-std=c++17', '-o', 'checker', 'checker.cpp'], 'checker.cpp', src)
+    log = compile_src(['g++', '-O2', '-pipe', '-std=c++17', '-o', 'checker', 'checker.cpp'], 'checker.cpp', src, 30)  # testlib.h is slow to compile
     if log is None:
         emit(checker=base64.b64encode(open(f'{BOX}/checker', 'rb').read()).decode())
     else:

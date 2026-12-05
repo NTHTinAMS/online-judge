@@ -43,8 +43,9 @@ export function serveStatic(res, rootDir, urlPath, req) {
     const mtime = Math.floor(st.mtimeMs / 1000) * 1000; // HTTP dates have 1 s resolution
     const headers = { 'cache-control': 'no-cache', 'last-modified': new Date(mtime).toUTCString() };
     if (Date.parse(req?.headers['if-modified-since'] ?? '') >= mtime) { res.writeHead(304, headers); return res.end(); }
+    const body = readFileSync(file); // before writeHead: a failed read must still be able to send the 404
     res.writeHead(200, { ...headers, 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream' });
-    res.end(readFileSync(file));
+    res.end(body);
   } catch { notFound(res); }
 }
 

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/db.js';
 import { scoreSubmission } from '../src/scoring.js';
-import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, spawnRunner as dockerRunner, io } from '../src/judge.js';
+import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, removeStaleContainers, spawnRunner as dockerRunner, io } from '../src/judge.js';
 
 const skip = spawnSync('docker', ['info']).status !== 0 && 'docker not running';
 const G = [{ dir: 'sample', points: 0, tests: 1, sample: true }, { dir: 'sub1', points: 40, tests: 2, sample: false }, { dir: 'sub2', points: 60, tests: 2, sample: false }];
@@ -179,6 +179,19 @@ test('abort: docker rm -f is called', async () => {
     await p;
   } finally { f.restore(); }
   assert.deepEqual(f.calls, [['rm', '-f', 'cham-x']]);
+});
+
+test('removeStaleContainers removes leftover judge containers and tolerates missing docker', async () => {
+  const orig = io.execFile, calls = [];
+  try {
+    io.execFile = (cmd, args, o, cb) => { calls.push(args); cb(null, args[0] === 'ps' ? 'abc\ndef\n' : ''); };
+    await removeStaleContainers();
+    assert.deepEqual(calls, [['ps', '-q', '--filter', 'ancestor=cham-judge', '--filter', 'name=cham-'], ['rm', '-f', 'abc', 'def']]);
+    calls.length = 0;
+    io.execFile = (cmd, args, o, cb) => { calls.push(args); cb(Object.assign(new Error('spawn docker ENOENT'), { code: 'ENOENT' }), ''); };
+    await removeStaleContainers();
+    assert.equal(calls.length, 1);
+  } finally { io.execFile = orig; }
 });
 
 test('end-to-end AC through docker', { skip }, async () => {

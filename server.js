@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { Router, serveStatic } from './src/router.js';
 import { openDb } from './src/db.js';
-import { requeueStuck, startWorker, spawnRunner } from './src/judge.js';
+import { requeueStuck, startWorker, spawnRunner, removeStaleContainers } from './src/judge.js';
 import * as authRoutes from './src/routes/auth.js';
 import * as adminRoutes from './src/routes/admin.js';
 import * as problemRoutes from './src/routes/problems.js';
@@ -30,7 +30,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dataDir = process.env.CHAM_DATA ?? join(root, 'data');
   const db = openDb(process.env.CHAM_DB ?? join(root, 'data', 'cham.db'));
   const server = createServer({ db, dataDir, spawnRunner });
-  requeueStuck(db);
-  startWorker(db, { dataDir, spawnRunner });
+  // remove leftovers first: started after the worker, `docker ps` could catch and kill the new judge container
+  removeStaleContainers().then(() => {
+    requeueStuck(db);
+    startWorker(db, { dataDir, spawnRunner });
+  });
   server.listen(Number(process.env.PORT ?? 3000), () => console.log(`Chấm: http://localhost:${server.address().port}`));
 }
