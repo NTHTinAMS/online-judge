@@ -16,9 +16,10 @@ export const enqueueRejudge = (db, problemId) => db.prepare(
   "UPDATE submissions SET status='queued', rejudge=1, verdict=NULL, score=NULL, time_ms=NULL, memory_kb=NULL, results='[]', compile_log=NULL WHERE problem_id=? AND status='done'").run(problemId);
 
 // A restart mid-judge leaves the old container running (on Windows killing node does not stop it). Never rejects.
-// shortcut: removes every running cham-judge container on this Docker host, so two Chấm servers on one host disturb each other; label containers per server if that is ever needed
+// By name, not image: after a rebuild the old container no longer matches ancestor=cham-judge.
+// shortcut: removes every running cham-* container on this Docker host, so two Chấm servers on one host disturb each other; label containers per server if that is ever needed
 export const removeStaleContainers = () => new Promise((ok) =>
-  io.execFile('docker', ['ps', '-q', '--filter', 'ancestor=cham-judge', '--filter', 'name=cham-'], { timeout: 10000 }, (err, out) => {
+  io.execFile('docker', ['ps', '-q', '--filter', 'name=^cham-'], { timeout: 10000 }, (err, out) => {
     const ids = String(out ?? '').split(/\s+/).filter(Boolean);
     if (err || !ids.length) return ok();
     io.execFile('docker', ['rm', '-f', ...ids], { timeout: 10000 }, () => ok());
