@@ -209,7 +209,7 @@ input[type=file].input { padding: 6px 8px; height: auto; }
 .table td { height: 48px; padding: 0 14px; border-bottom: 1px solid var(--rule); }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover > td { background: var(--bg-sunk); }
-.table .num { text-align: right; }
+.table .num { text-align: right; color: inherit; } /* not the code-syntax .num */
 .table .meta { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .table td a:not(.btn):hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .table .vchip { height: 26px; font-size: 13px; padding: 0 10px; }
@@ -539,6 +539,29 @@ body.in-contest .workbench { top: calc(var(--top) + var(--strip)); height: calc(
 .nobody b { display: block; font-size: 16px; font-weight: 600; color: var(--ink); }
 .nobody span { display: block; max-width: 52ch; margin: 6px auto 18px; color: var(--ink-3); }
 
+/* ---------- Problem list, editor controls ---------- */
+.plist .pname { font-weight: 500; }
+label.select { position: relative; padding: 0; cursor: pointer; transition: border-color .15s; }
+label.select:hover { border-color: var(--ink-4); }
+.select select { appearance: none; height: 100%; padding: 0 34px 0 12px; border: 0; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: inherit; }
+.select select option { background: var(--panel); color: var(--ink); }
+.select svg.i { position: absolute; right: 10px; pointer-events: none; color: var(--ink-3); }
+label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
+.file-btn:focus-within { outline: 2px solid var(--cobalt); outline-offset: 2px; }
+.editor { display: flex; padding: 0; overflow: hidden; }
+.editor:focus-within { outline: 2px solid var(--cobalt); outline-offset: -2px; border-radius: 0; }
+.gutter { flex: none; width: 52px; padding: 12px 18px 40px 0; text-align: right; color: var(--ink-4); font: inherit; overflow: hidden; user-select: none; } /* extra bottom room: the textarea's scrollbar */
+.editor textarea {
+  flex: 1; min-width: 0; padding: 12px 16px 12px 0; border: 0; outline: 0; resize: none; background: none;
+  font: inherit; color: var(--ink); caret-color: var(--cobalt); white-space: pre; overflow: auto; tab-size: 4;
+}
+.ed-hint.bad { color: var(--scarlet); font-weight: 500; }
+/* a long subtask packs its stations tighter (down to 12px), then scrolls instead of widening the workbench */
+.journey .network { overflow: auto hidden; }
+.journey .branch { grid-template-columns: 34px minmax(0, max-content) auto; }
+.journey .stop { flex: 0 1 24px; min-width: 12px; }
+.stop.mle .tag { color: var(--amber-ink); } .stop.re .tag { color: var(--scarlet); }
+
 /* ---------- KaTeX: variables in the statement's math face ---------- */
 .katex .mathnormal { font-family: var(--f-math); font-style: italic; }
 
@@ -578,7 +601,11 @@ body.in-contest .workbench { top: calc(var(--top) + var(--strip)); height: calc(
   .workbench, body.in-contest .workbench { position: static; height: auto; border-left: 0; border-top: 1px solid var(--rule); padding-bottom: 72px; }
   .code { flex: none; height: auto; } /* phone: whole file, no mid-glyph cut */
   .ed-hint { display: none; }
+  .ed-hint.bad { display: block; }
+  .editor { height: calc(14 * 13px * 1.75 + 24px); } /* 14 lines; the gutter clips to it */
   .journey { padding: 16px 14px 18px; }
+  .journey .branch { grid-template-columns: 26px minmax(0, max-content) auto; }
+  .journey .stop { flex-basis: 16px; min-width: 9px; }
   .branch, .map .branch { grid-template-columns: 26px max-content minmax(0, 1fr); height: 50px; }
   .map { padding: 14px 12px 16px; }
   .map .stop { width: 18px; }
