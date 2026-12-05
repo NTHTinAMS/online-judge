@@ -146,6 +146,27 @@ test('fork bomb → TLE and the judge keeps going', { skip }, () => {
   assert.deepEqual(lines.at(-1), { done: true });
 });
 
+test('CPU time of a forked child counts → TLE', { skip }, () => {
+  // Parent waits on a pipe (no CPU) while the child burns > 1 s, then prints a+b without wait().
+  const src = '#include <cstdio>\n#include <unistd.h>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);int fd[2];pipe(fd);'
+    + 'if(fork()==0){volatile unsigned long long x=0;for(unsigned long long i=0;i<1500000000ULL;i++)x+=i;char c=1;write(fd[1],&c,1);_exit(0);}'
+    + 'char c;read(fd[0],&c,1);printf("%lld\\n",a+b);}';
+  assert.deepEqual(verdicts(runJob({ source: src, groups: { sub1: AB }, time_ms: 500 })), ['TLE']);
+});
+
+test('hidden input cannot leak through a later sample out', { skip }, () => {
+  const src = "import sys\nopen('/tmp/x', 'a').write(sys.stdin.read())\nprint(open('/tmp/x').read())\n";
+  const lines = runJob({ lang: 'py3', source: src, groups: { sub1: [['SECRET 7\n', '7\n']], sample: AB } });
+  const tests = lines.filter((l) => 'v' in l);
+  assert.deepEqual(tests.map((l) => [l.g, l.v]), [[0, 'WA'], [1, 'WA']]);
+  assert.ok(!JSON.stringify(lines).includes('SECRET'), JSON.stringify(lines));
+});
+
+test('py3 output over 64 MB → WA', { skip }, () => {
+  const src = "import sys\ns = 'x' * (1 << 20)\nfor _ in range(70):\n    sys.stdout.write(s)\n";
+  assert.deepEqual(verdicts(runJob({ lang: 'py3', source: src, groups: { sub1: AB } })), ['WA']);
+});
+
 test('testlib checker', { skip }, () => {
   const checker = '#include "testlib.h"\n#include <cstdlib>\nint main(int argc,char*argv[]){registerTestlibCmd(argc,argv);long long a=ans.readLong(),b=ouf.readLong();if(llabs(a-b)<=1)quitf(_ok,"close enough");quitf(_wa,"expected %lld, found %lld",a,b);}';
   const src = '#include <cstdio>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);printf("%lld\\n",a+b+1);}';

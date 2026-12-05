@@ -80,7 +80,16 @@ def compare(inp, ans):
     return {0: 'AC', 1: 'WA', 2: 'WA', 7: 'WA'}.get(r.returncode, 'IE'), note
 
 
+def cpu(ru):
+    return ru.ru_utime + ru.ru_stime
+
+
 def judge(cmd, base):
+    try:
+        os.unlink(OUT)  # a test that fails before running must not show the previous test's output
+    except FileNotFoundError:
+        pass
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
     try:
         with open(base + '.in', 'rb') as inp, open(OUT, 'wb') as out:
             p = subprocess.Popen(cmd, stdin=inp, stdout=out, stderr=subprocess.DEVNULL, cwd=BOX, env=ENV, preexec_fn=drop)
@@ -99,13 +108,17 @@ def judge(cmd, base):
         p.returncode = status  # we reaped it; stop Popen from ever waiting on a recycled pid
     finally:
         killall()  # before comparing: a surviving child still holds the stdout fd
-    res = {'time_ms': int((ru.ru_utime + ru.ru_stime) * 1000), 'mem_kb': ru.ru_maxrss, 'note': ''}
+    # CPU of the program plus every child it forked: all of them are reaped by now (orphans by killall)
+    used = cpu(resource.getrusage(resource.RUSAGE_CHILDREN)) - cpu(before)
+    # shortcut: maxrss is the main process only, so forked children are bounded just by the container
+    # cgroup (memory_mb + 256 MB); upgrade to a per-test cgroup memory.peak if that matters.
+    res = {'time_ms': int(used * 1000), 'mem_kb': ru.ru_maxrss, 'note': ''}
     sig = os.WTERMSIG(status) if os.WIFSIGNALED(status) else 0
     if timed_out or res['time_ms'] > job['time_ms']:
         res['v'] = 'TLE'
     elif res['mem_kb'] > mem * 1024 or sig == signal.SIGKILL:
         res['v'] = 'MLE'
-    elif sig == signal.SIGXFSZ:
+    elif sig == signal.SIGXFSZ or os.path.getsize(OUT) >= 64 << 20:  # CPython ignores SIGXFSZ and exits 1
         res['v'] = 'WA'
     elif sig or os.WEXITSTATUS(status):
         res['v'] = 'RE'
@@ -134,19 +147,21 @@ if log is not None:
     sys.exit()
 emit(compile='ok')
 
+hidden_ran = False  # after a hidden test, /work/box, /tmp and /dev/shm may hold its input: never show `out` again
 for g, grp in enumerate(job['groups']):
     failed = False
     for t in range(1, grp['tests'] + 1):
         if failed:
             emit(g=g, t=t, v='SK', time_ms=0, mem_kb=0, note='')
             continue
+        hidden_ran = hidden_ran or not grp['sample']
         try:
             res = judge(run, f"/secret/tests/{grp['dir']}/{t}")
         except Exception as e:
             res = {'v': 'IE', 'time_ms': 0, 'mem_kb': 0, 'note': str(e)[:200]}
         if res['v'] != 'AC':
             failed = True
-            if grp['sample'] and os.path.exists(OUT):
+            if not hidden_ran and os.path.exists(OUT):
                 res['out'] = open(OUT, 'rb').read(65536).decode(errors='replace')
         emit(g=g, t=t, v=res.pop('v'), **res)
 emit(done=True)
