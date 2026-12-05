@@ -158,6 +158,10 @@ test('auth pages keep values, describe errors, honour safe ?next=', async () => 
     assert.match(page, /aria-invalid="true"/);
     res = await fetch(t.url + '/register?next=/problems/A', form({ username: 'lan_1', name: 'Lan', password: 'secret1' }));
     assert.equal(res.headers.get('location'), '/problems/A');
+    // signed in: the forms step aside, still honouring a safe ?next=
+    const signedIn = { headers: { cookie: res.headers.get('set-cookie').split(';')[0] }, redirect: 'manual' };
+    assert.equal((await fetch(t.url + '/login?next=/problems/A', signedIn)).headers.get('location'), '/problems/A');
+    assert.equal((await fetch(t.url + '/register?next=//evil.test', signedIn)).headers.get('location'), '/problems');
     res = await fetch(t.url + '/login?next=//evil.test', form({ username: 'lan_1', password: 'secret1' }));
     assert.equal(res.headers.get('location'), '/problems');
     res = await fetch(t.url + '/login?next=' + encodeURIComponent('/\\evil.test'), form({ username: 'lan_1', password: 'secret1' }));

@@ -55,8 +55,10 @@ function page(ctx, kind, values = {}, err = null) {
 
 export function register(router) {
   router.get('/', ({ res }) => redirect(res, '/problems'));
-  router.get('/login', (ctx) => page(ctx, 'login'));
-  router.get('/register', (ctx) => page(ctx, 'register'));
+  // already signed in: skip the form and go where the form would have sent them
+  const form = (kind) => (ctx) => (ctx.user ? redirect(ctx.res, safeNext(ctx.query.get('next')) ?? '/problems') : page(ctx, kind));
+  router.get('/login', form('login'));
+  router.get('/register', form('register'));
 
   const start = (ctx, user) => {
     ctx.res.setHeader('set-cookie', `sid=${createSession(ctx.db, user.id)}; ${COOKIE}; Max-Age=2592000`);
