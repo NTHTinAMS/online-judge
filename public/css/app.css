@@ -468,11 +468,29 @@ body.in-contest .workbench { top: calc(var(--top) + var(--strip)); height: calc(
 .source .code { max-height: 520px; }
 
 .compiler { border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; background: var(--panel); }
-.compiler pre { padding: 14px 16px; font: 13px/1.7 var(--f-mono); color: var(--ink-2); white-space: pre-wrap; background: var(--bg-sunk); }
+.compiler pre { padding: 14px 16px; font: 13px/1.7 var(--f-mono); color: var(--ink-2); overflow-x: auto; background: var(--bg-sunk); } /* no wrapping: g++ carets must stay under their column */
 .compiler .e { color: var(--scarlet); font-weight: 500; }
 .compiler .h { color: var(--ink); }
 .cenote { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--rule); font-size: 14px; }
 .cenote svg.line { flex: none; }
+.sub-head h1 { margin-top: 6px; }
+.sub-head .facts { margin-top: 12px; }
+.verdict-line .vchip { height: auto; min-height: 30px; padding-block: 4px; } /* a long "where" wraps on phone */
+.facts a:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.section-h span svg.i { width: 14px; height: 14px; vertical-align: -3px; }
+.source-note { display: flex; align-items: center; gap: 10px; padding: 14px 16px; font-size: 14px; color: var(--ink-3); }
+.diff-none { padding: 8px 10px; font-size: 13px; color: var(--ink-3); }
+.diff-tabs { flex-wrap: wrap; row-gap: 2px; }
+.diff-tabs span { white-space: nowrap; }
+.skipnote { height: auto; min-height: 38px; } /* the note may wrap on phone */
+.skipnote > span:last-child { padding: 8px 10px 8px 0; }
+
+/* ---------- Submissions list, ranking, profile ---------- */
+.slist td { white-space: nowrap; }
+.slist .pname { font-weight: 500; }
+.board-wrap.slim { max-width: 760px; }
+.board-wrap.slim .board { min-width: 0; }
+.board .who a:hover .nm { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 /* ---------- Scoreboard ---------- */
 .board-page { max-width: 1180px; margin: 0 auto; padding: 28px 40px 120px; }
@@ -624,7 +642,7 @@ label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
   .ed-file, .btn kbd { display: none; }
   .j-foot { gap: 12px; }
   .j-foot .link { white-space: nowrap; }
-  .cols { grid-template-columns: 1fr; }
+  .cols { grid-template-columns: minmax(0, 1fr); } /* long code lines scroll inside the card */
   .row { grid-template-columns: 30px 36px minmax(0, 1fr) 96px; }
   .row .mem { display: none; }
   .bar { display: none; }
@@ -648,6 +666,11 @@ label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
   .board .pc { width: 60px; }
   .ck { min-width: 48px; height: 38px; padding: 0 6px; }
   .pt { width: 44px; }
+  .board-wrap.slim { margin: 0 -14px; } /* edge to edge, like .table-wrap */
+  .board-wrap.slim .who { position: static; box-shadow: none; }
+  .board-wrap.slim .nm { max-width: 60vw; }
+  .slist .wide { display: none; }
+  .slist .pname { display: inline-block; max-width: 30vw; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 }
 @media (max-width: 420px) {
   .top .signup { display: none; } /* the login page links to sign-up */

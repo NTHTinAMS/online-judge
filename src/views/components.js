@@ -28,14 +28,15 @@ export const verdictLabel = (v) => LABELS[v] ?? String(v ?? '');
 export const langLabel = (lang) => ({ cpp17: 'C++17', cpp20: 'C++20', py3: 'Python 3' })[lang] ?? String(lang);
 
 // sub: {status, verdict, score}. Partial = a non-AC verdict that still earned points.
-export function verdictChip(sub) {
+// where: optional tail such as " ở test ví dụ 2" or " test 3 / 8".
+export function verdictChip(sub, where = '') {
   if (sub.status !== 'done') {
-    return html`<span class="vchip run">${sub.status === 'judging' ? html`<span class="pulse-dot" aria-hidden="true"></span>` : ''}${verdictLabel(sub.status)}</span>`;
+    return html`<span class="vchip run">${sub.status === 'judging' ? html`<span class="pulse-dot" aria-hidden="true"></span>` : ''}${verdictLabel(sub.status)}${where}</span>`;
   }
   const v = sub.verdict;
   if (v === 'AC') return html`<span class="vchip ok"><span class="sign">AC</span>${verdictLabel(v)}</span>`;
-  if (sub.score > 0) return html`<span class="vchip part"><span class="sign">${v}</span>Đúng một phần · ${verdictLabel(v).toLowerCase()}</span>`;
-  return html`<span class="vchip bad"><span class="sign">${v}</span>${verdictLabel(v)}</span>`;
+  if (sub.score > 0) return html`<span class="vchip part"><span class="sign">${v}</span>Đúng một phần · ${verdictLabel(v).toLowerCase()}${where}</span>`;
+  return html`<span class="vchip bad"><span class="sign">${v}</span>${verdictLabel(v)}${where}</span>`;
 }
 
 const parts = (ms) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', {

@@ -17,7 +17,7 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
   const last = rs.findLast((x) => x.v !== 'SK');
   let runPlaced = sub?.status !== 'judging';
   const branches = groups.map((grp, g) => {
-    let failed = null, acs = 0, run = false;
+    let failed = null, acs = 0, run = false, skipFrom = 0;
     const stops = Array.from({ length: grp.tests }, (_, i) => {
       const n = i + 1; // shortcut: per-group station numbers (brief's test); global numbering would be offset + n
       const x = rs.find((y) => y.g === g && y.t === n);
@@ -31,11 +31,13 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
         if (x === last) cls += ' landed';
       } else if (failed || x) { // x here is an SK line
         cls = 'skip'; sr = `Test ${n}: bỏ qua`;
+        skipFrom ||= n;
+        if (map && n === grp.tests) tag = `bỏ qua ${skipFrom === n ? n : `${skipFrom}–${n}`}`; // the map labels the skipped run once, at its end
       } else if (here) {
         runPlaced = run = true;
         cls = 'run'; sr = `Test ${n}: đang chạy`; tag = map ? String(n) : `Test ${n}`;
       }
-      if (map && !tag) tag = String(n);
+      if (map && !tag && cls !== 'skip') tag = String(n);
       return html`<li class="stop ${cls}">${here ? html`<i aria-hidden="true"></i>` : ''}${tag ? html`<span class="tag">${tag}</span>` : ''}${sr ? html`<span class="sr">${sr}</span>` : ''}</li>`;
     });
     const state = failed ? 'fail' : grp.tests && acs === grp.tests ? 'ok' : run || (acs && sub.status === 'judging') ? 'live' : '';
@@ -46,8 +48,8 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
   return html`<div class="network">${branches}</div>`;
 }
 
-const ms = (n) => `${(n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} s`;
-const mb = (kb) => `${(kb / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
+export const ms = (n) => `${(n / 1000).toLocaleString('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
+export const mb = (kb) => `${(kb / 1024).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
 
 // The whole result panel on the problem page. sub: the viewer's latest submission row or null.
 export function resultPanel(problem, sub, user) {

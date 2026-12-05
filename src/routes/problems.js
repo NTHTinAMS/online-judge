@@ -3,12 +3,12 @@ import { join } from 'node:path';
 import { send, json, readBody, notFound } from '../router.js';
 import { canViewProblem, submitContestId, canSeeSubmission, contestState } from '../access.js';
 import { hasPending } from '../judge.js';
-import { contestBoard } from '../scoring.js';
+import { contestBoard, maxPoints } from '../scoring.js';
 import { contestStrip } from '../views/components.js';
 import { problemList, problemPage, LANGS } from '../views/problem.js';
 import { resultPanel } from '../views/network.js';
 
-const maxOf = (p) => JSON.parse(p.groups).reduce((s, g) => s + g.points, 0);
+const maxOf = (p) => maxPoints(p.groups);
 // One row per (problem, user who submitted): best finished score, null while none is done.
 const bests = (db, where = '', ...args) => db.prepare(`SELECT problem_id, user_id, MAX(CASE WHEN status='done' THEN score END) best FROM submissions ${where} GROUP BY problem_id, user_id`).all(...args);
 const solvedBy = (rows, max) => rows.filter((r) => max > 0 && r.best === max).length;

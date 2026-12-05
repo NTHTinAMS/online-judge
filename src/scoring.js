@@ -5,7 +5,7 @@ export function scoreSubmission(groups, results) {
   return { score, verdict, time_ms: Math.max(0, ...results.map((x) => x.time_ms)), memory_kb: Math.max(0, ...results.map((x) => x.mem_kb)) };
 }
 
-const maxPoints = (groupsJson) => JSON.parse(groupsJson).reduce((s, g) => s + g.points, 0);
+export const maxPoints = (groupsJson) => JSON.parse(groupsJson).reduce((s, g) => s + g.points, 0);
 const rankRows = (rows, same) => rows.forEach((r, i) => { r.rank = i && same(rows[i - 1], r) ? rows[i - 1].rank : i + 1; });
 const person = (u) => ({ id: u.id, username: u.username, name: u.name });
 

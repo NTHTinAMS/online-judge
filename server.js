@@ -7,10 +7,12 @@ import { requeueStuck, startWorker, spawnRunner } from './src/judge.js';
 import * as authRoutes from './src/routes/auth.js';
 import * as adminRoutes from './src/routes/admin.js';
 import * as problemRoutes from './src/routes/problems.js';
+import * as submissionRoutes from './src/routes/submissions.js';
+import * as userRoutes from './src/routes/users.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 // Later tasks append their route modules here.
-const ROUTE_MODULES = [authRoutes, adminRoutes, problemRoutes];
+const ROUTE_MODULES = [authRoutes, adminRoutes, problemRoutes, submissionRoutes, userRoutes];
 
 export function createServer({ db, dataDir, spawnRunner }) {
   const router = new Router();
