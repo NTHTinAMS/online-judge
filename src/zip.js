@@ -18,7 +18,8 @@ export function readZip(buf) {
       const nl = buf.readUInt16LE(p + 28), xl = buf.readUInt16LE(p + 30), cl = buf.readUInt16LE(p + 32), lo = buf.readUInt32LE(p + 42);
       const name = buf.toString('utf8', p + 46, p + 46 + nl);
       p += 46 + nl + xl + cl;
-      if (name.endsWith('/')) continue;
+      // directory entries are kept (empty) so an empty group folder can be reported
+      if (name.endsWith('/')) { out.push({ name, data: Buffer.alloc(0) }); continue; }
       if ((total += size) > MAX) throw 0;
       if (buf.readUInt32LE(lo) !== 0x04034b50) throw 0;
       const start = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28);

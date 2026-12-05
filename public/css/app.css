@@ -304,6 +304,15 @@ body.in-contest .workbench { top: calc(var(--top) + var(--strip)); height: calc(
 .prose img { max-width: 100%; height: auto; vertical-align: middle; }
 .prose .katex { color: var(--ink); }
 .prose .katex-display { margin: 14px 0 0; overflow: auto hidden; }
+/* statement markdown: ### / #### sub-headings, fenced blocks in the sample box, links, rules (scoped with > so .sample h3 keeps its look) */
+.prose > h3 { font: 600 16px/1.4 var(--f-ui); color: var(--ink); margin-top: 24px; }
+.prose > h4 { font: 600 14px/1.4 var(--f-ui); color: var(--ink); margin-top: 20px; }
+.prose > :is(h3, h4) + p { margin-top: 6px; }
+.prose > h2 + pre.block, .prose > :is(h3, h4) + pre.block { margin-top: 10px; }
+.prose > pre.block { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); font: 13px/1.65 var(--f-mono); color: var(--ink); overflow-x: auto; }
+.prose > hr { margin-top: 28px; border: 0; border-top: 1px solid var(--rule); }
+.prose a { color: var(--cobalt-ink); font-weight: 500; }
+.prose a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .samples { display: grid; gap: 12px; margin-top: 12px; }
 .sample { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; background: var(--panel); }
 .sample > div + div { border-left: 1px solid var(--rule); }
@@ -738,8 +747,11 @@ label.select:has(select:disabled) { opacity: .45; cursor: not-allowed; }
 .inline-form .btn { height: 32px; }
 fieldset.field { border: 0; min-width: 0; }
 .radio-row { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 4px; }
-.md-box { display: grid; gap: 8px; justify-items: start; }
+.md-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; } /* a long fenced line scrolls inside the preview, not the page */
 .md-box textarea { justify-self: stretch; }
+.md-box [aria-pressed=true] { background: var(--raise); border-color: var(--ink-4); }
+.hint.warn { display: flex; align-items: flex-start; gap: 6px; color: var(--ink-2); }
+.hint.warn svg.i { margin-top: 2px; flex: none; }
 .btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
 .preview { justify-self: stretch; max-width: none; padding: 4px 16px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg-sunk); }
 .preview img { max-width: 100%; }

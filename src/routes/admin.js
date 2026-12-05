@@ -43,7 +43,7 @@ function readProblem(f, edit, groups) {
   const points = groups.map((g, i) => (g.sample ? 0 : intIn(String(f[`gp_${i}`] ?? g.points), 0, 1000)));
   if (points.includes(null)) return err('', 'Điểm mỗi nhóm phải là số nguyên từ 0 đến 1000');
   const newGroups = groups.map((g, i) => ({ ...g, points: points[i], note: String(f[`gn_${i}`] ?? g.note).slice(0, 200) }));
-  return { v, row: { code: v.code, title: v.title, legend: v.legend ?? '', input: v.input ?? '', output: v.output ?? '', notes: v.notes ?? '', time_ms, memory_mb, public: f.public ? 1 : 0, groups: JSON.stringify(newGroups) } };
+  return { v, row: { code: v.code, title: v.title, legend: v.legend ?? '', time_ms, memory_mb, public: f.public ? 1 : 0, groups: JSON.stringify(newGroups) } };
 }
 
 function readContest(db, f) {
@@ -112,7 +112,7 @@ export function register(router) {
 
   const showProblem = (ctx, p, status = 200, v, err) => {
     const groups = p ? JSON.parse(p.groups) : [];
-    send(ctx.res, status, problemForm({ user: ctx.user, problem: p, v: v ?? { ...p, public: p?.public }, err, groups, msg: ctx.query.get('msg') }));
+    send(ctx.res, status, problemForm({ user: ctx.user, problem: p, v: v ?? { ...p, public: p?.public }, err, groups, msg: ctx.query.get('msg'), warn: ctx.query.getAll('warn') }));
   };
   router.get('/admin/problems/new', gate((ctx) => showProblem(ctx, null, 200, { time_ms: '1000', memory_mb: '256' })));
   router.post('/admin/problems/new', gate(async (ctx) => {
@@ -120,7 +120,7 @@ export function register(router) {
     if (!r.err && ctx.db.prepare('SELECT 1 FROM problems WHERE code=?').get(r.row.code)) r.err = { field: 'code', error: 'Mã bài này đã được dùng' };
     if (r.err) return showProblem(ctx, null, 400, r.v, r.err);
     const x = r.row;
-    ctx.db.prepare('INSERT INTO problems(code,title,legend,input,output,notes,time_ms,memory_mb,public,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(x.code, x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, ctx.now);
+    ctx.db.prepare('INSERT INTO problems(code,title,legend,time_ms,memory_mb,public,created_at) VALUES(?,?,?,?,?,?,?)').run(x.code, x.title, x.legend, x.time_ms, x.memory_mb, x.public, ctx.now);
     to(ctx, `/admin/problems/${x.code}`, 'Đã tạo bài tập. Giờ hãy tải bộ test lên.');
   }));
   router.get('/admin/problems/:code', gate((ctx) => { const p = problemOf(ctx); p ? showProblem(ctx, p) : notFound(ctx.res, ctx.user); }));
@@ -132,7 +132,7 @@ export function register(router) {
     const x = r.row, { db } = ctx;
     db.exec('BEGIN');
     try {
-      db.prepare('UPDATE problems SET title=?,legend=?,input=?,output=?,notes=?,time_ms=?,memory_mb=?,public=?,groups=? WHERE id=?').run(x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, x.groups, p.id);
+      db.prepare('UPDATE problems SET title=?,legend=?,time_ms=?,memory_mb=?,public=?,groups=? WHERE id=?').run(x.title, x.legend, x.time_ms, x.memory_mb, x.public, x.groups, p.id);
       // points may have changed: re-score finished submissions from their stored per-test results
       const groups = JSON.parse(x.groups), upd = db.prepare('UPDATE submissions SET score=?, verdict=? WHERE id=?');
       for (const s of db.prepare("SELECT id, results FROM submissions WHERE problem_id=? AND status='done' AND verdict NOT IN ('CE','IE')").all(p.id)) {
@@ -165,7 +165,7 @@ export function register(router) {
     const old = JSON.parse(p.groups);
     const groups = parsed.groups.map((g) => { const o = old.find((x) => x.dir === g.dir); return o ? { ...g, points: o.points, note: o.note } : g; });
     ctx.db.prepare('UPDATE problems SET groups=?, has_checker=? WHERE id=?').run(JSON.stringify(groups), binary ? 1 : 0, p.id);
-    json(ctx.res, { groups });
+    json(ctx.res, { groups, warnings: parsed.warnings });
   }));
 
   router.post('/admin/problems/:code/files', gate(async (ctx) => {

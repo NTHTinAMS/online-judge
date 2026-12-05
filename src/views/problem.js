@@ -39,7 +39,6 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
   const subtasks = groups.filter((g) => !g.sample);
   const here = contest ? `/contests/${contest.contest.id}/problem/${contest.letter}` : `/problems/${problem.code}`;
   const lang = sub?.lang ?? 'cpp17';
-  const md = (title, src) => (src.trim() ? html`${title ? html`<h2>${title}</h2>` : ''}${renderMarkdown(src)}` : '');
   const body = html`<div class="problem">
   <article class="statement">
     <div class="crumb">${contest ? html`<a href="/contests/${contest.contest.id}">${contest.contest.name}</a> / Bài ${contest.letter}` : html`<a href="/problems">Bài tập</a> / ${problem.code}`}</div>
@@ -48,11 +47,8 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
       <span>Thời gian<b>${seconds(problem.time_ms)}</b></span><span>Bộ nhớ<b>${problem.memory_mb} MB</b></span><span>Điểm<b>${max}</b></span><span>Ngôn ngữ<b>C++, Python 3</b></span>${user ? html`<span>Đã giải<b>${stats.solved} / ${stats.tried}</b></span>` : ''}
     </div>
     <div class="prose">
-      ${md('', problem.legend)}
-      ${md('Dữ liệu vào', problem.input)}
-      ${md('Kết quả', problem.output)}
+      ${renderMarkdown(problem.legend)}
       ${samples.length ? html`<h2>Ví dụ</h2><div class="samples">${samples.map((s, i) => html`<div class="sample"><div><h3>Input ${i + 1}</h3><pre>${s.in}</pre></div><div><h3>Output ${i + 1}</h3><pre>${s.out}</pre></div></div>`)}</div>` : ''}
-      ${md('', problem.notes)}
       ${subtasks.length ? html`<h2>Subtask</h2><div class="subtasks">${subtasks.map((g) => html`<div><b>${g.label}</b><span>${g.points} điểm</span><span>${g.note ? inlineMd(g.note) : 'Không có ràng buộc gì thêm.'}</span></div>`)}</div>` : ''}
     </div>
   </article>

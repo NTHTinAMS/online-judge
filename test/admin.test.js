@@ -223,6 +223,36 @@ test('image upload: validates name, serves with safe headers, respects problem a
   } finally { await t.close(); }
 });
 
+test('problem form has one statement editor; saving keeps other fields', async () => {
+  const t = await setup();
+  try {
+    await t.post('/admin/problems/new', P);
+    const page = await (await t.req('/admin/problems/CAP_DOI')).text();
+    assert.equal(page.match(/<textarea[^>]*name="legend"/g)?.length, 1);
+    assert.equal(page.match(/<textarea/g).length, 1);
+    assert.doesNotMatch(page, /name="(input|output|notes)"/);
+    t.db.prepare("UPDATE problems SET input='cũ' WHERE code='CAP_DOI'").run();
+    assert.equal((await t.post('/admin/problems/CAP_DOI', { title: 'Cặp đôi', legend: '## Dữ liệu vào\n\nn', time_ms: '2000', memory_mb: '128', public: 'on' })).status, 303);
+    const row = t.db.prepare('SELECT * FROM problems').get();
+    assert.deepEqual([row.title, row.legend, row.time_ms, row.memory_mb, row.public, row.input], ['Cặp đôi', '## Dữ liệu vào\n\nn', 2000, 128, 1, 'cũ']);
+  } finally { await t.close(); }
+});
+
+test('upload: empty sub2/ folder is skipped with a warning, labels follow folder numbers', async () => {
+  const t = await setup();
+  try {
+    await t.post('/admin/problems/new', P);
+    const r = await upload(t, 'CAP_DOI', makeZip([['sub1/', ''], ['sub2/', ''], ['sub3/', ''], ['README.txt', 'hi'], ['sub1/1.in', '1'], ['sub1/1.out', '1'], ['sub3/8.in', '2'], ['sub3/8.out', '2']]));
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.deepEqual(j.groups.map((g) => [g.dir, g.label]), [['sub1', 'Subtask 1'], ['sub3', 'Subtask 3']]);
+    assert.deepEqual(j.warnings, ['Thư mục sub2 không có test nào nên bị bỏ qua']);
+    // admin.js reloads with the warning in ?warn=; it shows escaped in the tests section
+    const page = await (await t.req('/admin/problems/CAP_DOI?warn=' + encodeURIComponent('Thư mục <b> không có test nào nên bị bỏ qua'))).text();
+    assert.match(page.split('id="h-tests"')[1], /Thư mục &lt;b&gt; không có test nào/);
+  } finally { await t.close(); }
+});
+
 test('preview renders markdown', async () => {
   const t = await setup();
   try {

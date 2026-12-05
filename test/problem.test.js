@@ -101,6 +101,18 @@ test('problem page: samples from the zip, subtasks with points, escaped title, 4
   } finally { await t.close(); }
 });
 
+test('problem page renders the single statement: headings, fenced block, link; old columns are not shown', async () => {
+  const t = await setup();
+  try {
+    await t.addProblem('MD', 'Md');
+    t.db.prepare("UPDATE problems SET legend=?, input='CỘT CŨ' WHERE code='MD'").run('Đề.\r\n\r\n## Dữ liệu vào\r\n```\r\n5 3\r\n<b>\r\n```\r\n[nguồn](https://e.com)');
+    const page = await (await t.req('/problems/MD', { as: t.alice })).text();
+    assert.match(page, /<h2>Dữ liệu vào<\/h2><pre class="block">5 3\n&lt;b&gt;<\/pre>/);
+    assert.match(page, /<a href="https:\/\/e.com" rel="noopener">nguồn<\/a>/);
+    assert.doesNotMatch(page, /CỘT CŨ/);
+  } finally { await t.close(); }
+});
+
 test('logged-out problem page is read-only with a login link', async () => {
   const t = await setup();
   try {

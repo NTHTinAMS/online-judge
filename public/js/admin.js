@@ -3,16 +3,18 @@
 const code = /\/admin\/problems\/([^/?]+)/.exec(location.pathname)?.[1];
 const say = (id, text, bad) => { const el = document.getElementById(id); el.textContent = text; el.style.color = bad ? 'var(--scarlet)' : ''; };
 
+// The preview takes the textarea's place (same height) until the toggle is pressed again.
 for (const btn of document.querySelectorAll('[data-preview]')) {
-  const box = btn.nextElementSibling;
+  const ta = document.getElementById(btn.dataset.preview), box = ta.nextElementSibling;
+  const show = (preview) => { ta.hidden = preview; box.hidden = !preview; btn.setAttribute('aria-pressed', String(preview)); };
   btn.addEventListener('click', async () => {
-    if (!box.hidden) { box.hidden = true; btn.textContent = 'Xem trước'; return; }
+    if (!box.hidden) { show(false); return ta.focus(); }
     btn.disabled = true;
-    try {
-      const r = await fetch('/admin/preview', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ text: document.getElementById(btn.dataset.preview).value }) });
-      box.innerHTML = r.ok ? await r.text() : '<p>Không xem trước được.</p>';
-      box.hidden = false; btn.textContent = 'Ẩn xem trước';
-    } finally { btn.disabled = false; }
+    box.style.minHeight = `${ta.offsetHeight}px`;
+    box.innerHTML = await fetch('/admin/preview', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ text: ta.value }) })
+      .then((r) => (r.ok ? r.text() : Promise.reject())).catch(() => '<p>Không xem trước được.</p>');
+    show(true);
+    btn.disabled = false;
   });
 }
 
@@ -36,7 +38,9 @@ document.getElementById('zip-go')?.addEventListener('click', () => {
     try { j = JSON.parse(x.responseText); } catch {}
     if (x.status === 200) {
       const n = j.groups.reduce((s, g) => s + g.tests, 0);
-      location.href = `${location.pathname}?msg=${encodeURIComponent(`Đã tải lên ${n} test trong ${j.groups.length} nhóm. Nhập điểm cho từng nhóm rồi bấm Lưu.`)}#h-tests`;
+      const q = new URLSearchParams({ msg: `Đã tải lên ${n} test trong ${j.groups.length} nhóm. Nhập điểm cho từng nhóm rồi bấm Lưu.` });
+      for (const w of j.warnings ?? []) q.append('warn', w); // the server renders these (escaped) next to the groups table
+      location.href = `${location.pathname}?${q}#h-tests`;
     } else {
       say('zip-status', j.error ?? (x.status === 413 ? 'File quá lớn (tối đa 256 MB).' : 'Tải lên thất bại.'), true);
       if (j.log) { log.textContent = j.log; log.hidden = false; }

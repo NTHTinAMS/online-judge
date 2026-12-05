@@ -19,5 +19,12 @@ export function openDb(file) {
   const db = new DatabaseSync(file);
   db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
   db.exec(SCHEMA);
+  // The statement is one markdown field now: fold the old input/output/notes columns into legend once.
+  db.exec(`UPDATE problems SET legend = ltrim(legend
+      || CASE WHEN input <> '' THEN char(10, 10) || '## Dữ liệu vào' || char(10, 10) || input ELSE '' END
+      || CASE WHEN output <> '' THEN char(10, 10) || '## Kết quả' || char(10, 10) || output ELSE '' END
+      || CASE WHEN notes <> '' THEN char(10, 10) || notes ELSE '' END, char(10)),
+    input = '', output = '', notes = ''
+    WHERE input <> '' OR output <> '' OR notes <> ''`);
   return db;
 }

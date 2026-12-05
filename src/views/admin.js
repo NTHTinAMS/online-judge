@@ -45,15 +45,17 @@ export function adminHome({ user, problems, contests, users, q, msg, err }) {
 </div>`);
 }
 
-const area = (name, v, rows = 5) => (id, aria) => html`<div class="md-box"><textarea class="input mono" id="${id}" name="${name}" rows="${rows}"${aria}>${v[name] ?? ''}</textarea>
-  <button class="btn btn-sec btn-sm" type="button" data-preview="${id}">Xem trước</button><div class="preview prose" hidden></div></div>`;
+// one markdown editor; "Xem trước" swaps the textarea for the rendered statement in place
+const editor = (v) => (id, aria) => html`<div class="md-box"><button class="btn btn-sec btn-sm" type="button" data-preview="${id}" aria-pressed="false" aria-controls="${id}">Xem trước</button>
+  <textarea class="input mono" id="${id}" name="legend" rows="22" spellcheck="false"${aria}>${v.legend ?? ''}</textarea><div class="preview prose" hidden></div></div>`;
+const MD_HINT = html`Markdown: <span class="mono">## Tiêu đề</span>, <span class="mono">**đậm**</span>, <span class="mono">\`code\`</span>, khối <span class="mono">\`\`\`</span> cho dữ liệu mẫu, <span class="mono">$công thức$</span>, ảnh <span class="mono">![](/files/…)</span>, liên kết <span class="mono">[chữ](https://…)</span>.`;
 
 const groupRows = (groups, v) => groups.map((g, i) => html`<tr><td class="mono">${g.dir}</td><td>${g.label}</td><td class="num">${g.tests}</td>
   <td>${g.sample ? html`<span class="meta">Không tính điểm</span>` : html`<input class="input pts" form="problem-form" name="gp_${i}" type="number" min="0" max="1000" step="1" value="${v[`gp_${i}`] ?? g.points}" aria-label="Điểm của ${g.label}">`}</td>
   <td><input class="input" form="problem-form" name="gn_${i}" maxlength="200" value="${v[`gn_${i}`] ?? g.note}" aria-label="Ghi chú của ${g.label}"></td></tr>`);
 
 // problem: row (edit) or null (new). v: field values; err: {field, error}.
-export function problemForm({ user, problem, v, err, groups = [], msg }) {
+export function problemForm({ user, problem, v, err, groups = [], msg, warn = [] }) {
   const edit = !!problem;
   const total = groups.reduce((s, g) => s + (g.sample ? 0 : Number(v[`gp_${groups.indexOf(g)}`] ?? g.points) || 0), 0);
   return wrap(user, edit ? `Sửa ${problem.code}` : 'Bài tập mới', html`<div class="page">
@@ -64,10 +66,7 @@ export function problemForm({ user, problem, v, err, groups = [], msg }) {
       ${fld('code', 'Mã bài', err, (id, a) => html`<input class="input mono" id="${id}" name="code" value="${v.code ?? ''}" maxlength="20" ${edit ? 'readonly' : ''} autocapitalize="characters" spellcheck="false"${a}>`, 'Chữ in hoa, số hoặc dấu gạch dưới, 2–20 ký tự.')}
       ${fld('title', 'Tên bài', err, text('title', v, 'maxlength="200"'))}
     </div>
-    ${fld('legend', 'Đề bài', err, area('legend', v, 8), 'Markdown; công thức viết giữa $…$.')}
-    ${fld('input', 'Dữ liệu vào', err, area('input', v))}
-    ${fld('output', 'Kết quả ra', err, area('output', v))}
-    ${fld('notes', 'Ghi chú', err, area('notes', v, 3))}
+    ${fld('legend', 'Đề bài', err, editor(v), MD_HINT)}
     <div class="grid-2">
       ${fld('time_ms', 'Giới hạn thời gian (ms)', err, text('time_ms', v, 'type="number" min="100" max="10000" step="1"'), '100–10000')}
       ${fld('memory_mb', 'Giới hạn bộ nhớ (MB)', err, text('memory_mb', v, 'type="number" min="16" max="1024" step="1"'), '16–1024')}
@@ -77,6 +76,7 @@ export function problemForm({ user, problem, v, err, groups = [], msg }) {
       <p class="hint">File zip gồm các thư mục <span class="mono">sample/</span>, <span class="mono">sub1/</span>… chứa cặp <span class="mono">N.in</span>/<span class="mono">N.out</span>, và tùy chọn <span class="mono">checker.cpp</span>. Tải lên sẽ thay toàn bộ test hiện tại.</p>
       <div class="upload"><input class="input" id="zip" type="file" accept=".zip,application/zip" aria-label="File zip bộ test"><button class="btn btn-sec" type="button" id="zip-go">${icon('upload')}Tải lên</button></div>
       <p class="hint" id="zip-status" role="status"></p><pre class="log mono" id="zip-log" hidden></pre>
+      ${warn.map((w) => html`<p class="hint warn">${icon('alert')}${w}</p>`)}
       ${groups.length ? html`<div class="table-wrap"><table class="table"><thead><tr><th>Thư mục</th><th>Nhóm</th><th class="num">Test</th><th>Điểm</th><th>Ghi chú</th></tr></thead><tbody>${groupRows(groups, v)}</tbody></table></div>
       <p class="total">Tổng điểm: <output id="total" class="sign">${total}</output></p>` : html`<div class="empty"><p>Chưa có bộ test nào.</p></div>`}
     </section>

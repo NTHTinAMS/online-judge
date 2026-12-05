@@ -6,12 +6,17 @@ import { renderMarkdown } from '../src/markdown.js';
 import { highlight } from '../src/highlight.js';
 import { firstDiffLine } from '../src/diff.js';
 import { makeZip } from './helpers.js';
+import { openDb } from '../src/db.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const entries = (names) => names.map((n) => ({ name: n, data: Buffer.from('x') }));
 
 test('readZip reads stored and deflated entries', () => {
   const r = readZip(makeZip([['a.txt', 'hello', true], ['d/', ''], ['d/b.txt', 'world world world']]));
-  assert.deepEqual(r.map((e) => [e.name, e.data.toString()]), [['a.txt', 'hello'], ['d/b.txt', 'world world world']]);
+  // directory entries come through (empty) so parseTestZip can see empty group folders
+  assert.deepEqual(r.map((e) => [e.name, e.data.toString()]), [['a.txt', 'hello'], ['d/', ''], ['d/b.txt', 'world world world']]);
   assert.throws(() => readZip(Buffer.from('not a zip')), /File zip không hợp lệ/);
 });
 
@@ -58,6 +63,68 @@ test('parseTestZip finds checker.cpp at root', () => {
   const r = parseTestZip([...entries(['sub1/1.in', 'sub1/1.out']), { name: 'checker.cpp', data: Buffer.from('int main(){}') }]);
   assert.equal(r.checker.toString(), 'int main(){}');
   assert.equal(r.groups.length, 1);
+});
+
+test('parseTestZip labels by folder number', () => {
+  const r = parseTestZip([...entries(['sub1/1.in', 'sub1/1.out', 'sub3/1.in', 'sub3/1.out']), { name: 'sub2/', data: Buffer.alloc(0) }, { name: 'README.txt', data: Buffer.from('x') }]);
+  assert.deepEqual(r.groups.map((g) => g.label), ['Subtask 1', 'Subtask 3']);
+  assert.deepEqual(r.warnings, ['Thư mục sub2 không có test nào nên bị bỏ qua']);
+  // other spellings carry their number; unnumbered folders continue after the highest one
+  const s = parseTestZip(entries(['subtask_2/1.in', 'subtask_2/1.out', 'Subtask 5/1.in', 'Subtask 5/1.out', 'big/1.in', 'big/1.out', 'sample/1.in', 'sample/1.out']));
+  assert.deepEqual(s.groups.map((g) => [g.dir, g.label]), [['sample', 'Ví dụ'], ['big', 'Subtask 6'], ['Subtask 5', 'Subtask 5'], ['subtask_2', 'Subtask 2']]);
+  assert.deepEqual(s.warnings, []);
+  // a wrapping root folder's own directory entry is not a group
+  const w = parseTestZip([{ name: 'DE/', data: Buffer.alloc(0) }, { name: 'DE/sub1/', data: Buffer.alloc(0) }, ...entries(['DE/sub1/1.in', 'DE/sub1/1.out'])]);
+  assert.deepEqual([w.groups.map((g) => g.label), w.warnings], [['Subtask 1'], []]);
+});
+
+test('migration merges input/output/notes into legend', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cham-mig-'));
+  try {
+    const file = join(dir, 'cham.db');
+    let db = openDb(file);
+    db.prepare("INSERT INTO problems(code,title,legend,input,output,notes,created_at) VALUES('A','a','Đề.','n m','một số','Ghi chú.',0)").run();
+    db.prepare("INSERT INTO problems(code,title,legend,input,created_at) VALUES('B','b','','x',0)").run();
+    db.close();
+    db = openDb(file);
+    const a = db.prepare("SELECT legend,input,output,notes FROM problems WHERE code='A'").get();
+    assert.deepEqual({ ...a }, { legend: 'Đề.\n\n## Dữ liệu vào\n\nn m\n\n## Kết quả\n\nmột số\n\nGhi chú.', input: '', output: '', notes: '' });
+    assert.equal(db.prepare("SELECT legend FROM problems WHERE code='B'").get().legend, '## Dữ liệu vào\n\nx');
+    db.close();
+    db = openDb(file);
+    assert.equal(db.prepare("SELECT legend FROM problems WHERE code='A'").get().legend, a.legend);
+    db.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('markdown headings', () => {
+  assert.ok(String(renderMarkdown('## Dữ liệu vào')).includes('<h2>Dữ liệu vào</h2>'));
+  assert.ok(String(renderMarkdown('# A')).includes('<h2>A</h2>'));
+  assert.ok(String(renderMarkdown('### B')).includes('<h3>B</h3>'));
+  assert.ok(String(renderMarkdown('#### x')).includes('<h4>x</h4>'));
+  // heading straight followed by text, CRLF from a real form post
+  assert.equal(String(renderMarkdown('## Input\r\nDòng một\r\nDòng hai')), '<h2>Input</h2><p>Dòng một<br>Dòng hai</p>');
+  assert.ok(String(renderMarkdown('#include <x>')).startsWith('<p>#include &lt;x&gt;'));
+  assert.ok(String(renderMarkdown('a\n\n---\n\nb')).includes('<hr>'));
+});
+
+test('markdown fenced code keeps lines and escapes', () => {
+  const h = String(renderMarkdown('```\n5 3 2\n<b>\n$x$\n```'));
+  assert.ok(h.includes('<pre class="block">5 3 2\n&lt;b&gt;\n$x$</pre>'), h);
+  assert.ok(!h.includes('katex') && !h.includes('<p>'));
+  const t = String(renderMarkdown('Ví dụ:\n```text\n1  2\n\n**3**\n```\nHết $y$.'));
+  assert.ok(t.includes('<pre class="block">1  2\n\n**3**</pre>') && t.includes('<p>Ví dụ:</p>') && t.includes('katex'), t);
+});
+
+test('markdown single newline becomes <br>', () => {
+  assert.equal(String(renderMarkdown('5 3\n1 2 3')), '<p>5 3<br>1 2 3</p>');
+});
+
+test('markdown links allowed and blocked', () => {
+  const h = String(renderMarkdown('[đề gốc](https://e.com/a?x=1&y=2) [ảnh](/files/A/a.png) [x](javascript:alert(1)) [y](//evil.com)'));
+  assert.ok(h.includes('<a href="https://e.com/a?x=1&amp;y=2" rel="noopener">đề gốc</a>') && h.includes('<a href="/files/A/a.png" rel="noopener">ảnh</a>'), h);
+  assert.ok(h.includes('[x](javascript:alert(1))') && h.includes('[y](//evil.com)') && (h.match(/<a /g) || []).length === 2);
+  assert.ok(!String(renderMarkdown('[<b>](https://e.com/"onmouseover=1)')).includes('"onmouseover'));
 });
 
 test('markdown escapes HTML', () => {
