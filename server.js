@@ -5,10 +5,11 @@ import { Router, serveStatic } from './src/router.js';
 import { openDb } from './src/db.js';
 import { requeueStuck, startWorker, spawnRunner } from './src/judge.js';
 import * as authRoutes from './src/routes/auth.js';
+import * as adminRoutes from './src/routes/admin.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 // Later tasks append their route modules here.
-const ROUTE_MODULES = [authRoutes];
+const ROUTE_MODULES = [authRoutes, adminRoutes];
 
 export function createServer({ db, dataDir, spawnRunner }) {
   const router = new Router();

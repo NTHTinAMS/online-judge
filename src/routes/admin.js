@@ -1,0 +1,213 @@
+import { mkdirSync, writeFileSync, renameSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { dirname, join, extname } from 'node:path';
+import { send, json, redirect, readBody, parseForm, notFound } from '../router.js';
+import { readZip } from '../zip.js';
+import { parseTestZip } from '../testdata.js';
+import { compileChecker, enqueueRejudge } from '../judge.js';
+import { hashPassword } from '../auth.js';
+import { renderMarkdown } from '../markdown.js';
+import { canViewProblem } from '../access.js';
+import { adminHome, problemForm, contestForm, forbidden } from '../views/admin.js';
+
+const TZ = 7 * 3600000; // Asia/Ho_Chi_Minh has no DST
+const IMG = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const imgName = (n) => /^[\w.-]+$/.test(n) && extname(n).toLowerCase() in IMG;
+const to = (ctx, url, msg) => redirect(ctx.res, msg ? `${url}?msg=${encodeURIComponent(msg)}` : url, 303);
+const problemOf = (ctx) => ctx.db.prepare('SELECT * FROM problems WHERE code=?').get(ctx.params.code);
+const dirOf = (ctx, p) => join(ctx.dataDir, 'problems', String(p.id));
+
+// Setters only: anonymous -> login, others -> 403 page.
+const gate = (fn) => (ctx) => {
+  if (!ctx.user) return redirect(ctx.res, `/login?next=${encodeURIComponent(ctx.req.url)}`);
+  if (!ctx.user.setter) return send(ctx.res, 403, forbidden(ctx.user));
+  return fn(ctx);
+};
+const formOf = async (ctx) => parseForm(await readBody(ctx.req, 1_000_000));
+
+const toLocal = (ms) => new Date(ms + TZ).toISOString().slice(0, 16);
+const fromLocal = (s) => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(s);
+  return m && Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) - TZ;
+};
+const intIn = (s, lo, hi) => (/^\d+$/.test(s) && +s >= lo && +s <= hi ? +s : null);
+
+function readProblem(f, edit, groups) {
+  const v = { ...f, code: String(f.code ?? '').trim().toUpperCase(), title: String(f.title ?? '').trim() };
+  const err = (field, error) => ({ v, err: { field, error } });
+  if (!edit && !/^[A-Z0-9_]{2,20}$/.test(v.code)) return err('code', 'Mã bài gồm 2–20 ký tự: chữ in hoa, số hoặc dấu gạch dưới');
+  if (!v.title || v.title.length > 200) return err('title', 'Tên bài phải từ 1 đến 200 ký tự');
+  const time_ms = intIn(v.time_ms ?? '', 100, 10000), memory_mb = intIn(v.memory_mb ?? '', 16, 1024);
+  if (time_ms == null) return err('time_ms', 'Giới hạn thời gian phải từ 100 đến 10000 ms');
+  if (memory_mb == null) return err('memory_mb', 'Giới hạn bộ nhớ phải từ 16 đến 1024 MB');
+  const points = groups.map((g, i) => (g.sample ? 0 : intIn(String(f[`gp_${i}`] ?? g.points), 0, 1000)));
+  if (points.includes(null)) return err('', 'Điểm mỗi nhóm phải là số nguyên từ 0 đến 1000');
+  const newGroups = groups.map((g, i) => ({ ...g, points: points[i], note: String(f[`gn_${i}`] ?? g.note).slice(0, 200) }));
+  return { v, row: { code: v.code, title: v.title, legend: v.legend ?? '', input: v.input ?? '', output: v.output ?? '', notes: v.notes ?? '', time_ms, memory_mb, public: f.public ? 1 : 0, groups: JSON.stringify(newGroups) } };
+}
+
+function readContest(db, f) {
+  const v = { ...f };
+  const err = (field, error) => ({ v, err: { field, error } });
+  const name = String(f.name ?? '').trim();
+  if (!name || name.length > 100) return err('name', 'Tên contest phải từ 1 đến 100 ký tự');
+  const start = fromLocal(f.start ?? '');
+  if (start == null) return err('start', 'Chọn thời điểm bắt đầu');
+  const dur = intIn(f.duration ?? '', 1, 20160);
+  if (dur == null) return err('duration', 'Thời lượng phải từ 1 đến 20160 phút');
+  const codes = String(f.problems ?? '').split('\n').map((s) => s.trim().toUpperCase()).filter(Boolean);
+  if (!codes.length) return err('problems', 'Cần ít nhất một bài tập');
+  if (new Set(codes).size < codes.length) return err('problems', 'Mỗi bài tập chỉ được xuất hiện một lần');
+  const ids = [];
+  for (const c of codes) {
+    const p = db.prepare('SELECT id FROM problems WHERE code=?').get(c);
+    if (!p) return err('problems', `Không có bài tập nào mã ${c}`);
+    ids.push(p.id);
+  }
+  return { v, ids, row: { name, format: f.format === 'ioi' ? 'ioi' : 'icpc', start_at: start, end_at: start + dur * 60000, invite_code: String(f.invite_code ?? '').trim() || null } };
+}
+
+function saveContest(db, id, { row, ids }, now) {
+  db.exec('BEGIN');
+  try {
+    if (id) db.prepare('UPDATE contests SET name=?, format=?, start_at=?, end_at=?, invite_code=? WHERE id=?').run(row.name, row.format, row.start_at, row.end_at, row.invite_code, id);
+    else id = Number(db.prepare('INSERT INTO contests(name,format,start_at,end_at,invite_code,created_at) VALUES(?,?,?,?,?,?)').run(row.name, row.format, row.start_at, row.end_at, row.invite_code, now).lastInsertRowid);
+    db.prepare('DELETE FROM contest_problems WHERE contest_id=?').run(id);
+    ids.forEach((pid, i) => db.prepare('INSERT INTO contest_problems(contest_id,problem_id,position) VALUES(?,?,?)').run(id, pid, i));
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return id;
+}
+
+// Writes into tests.new, then swaps; if the swap fails the old tests come back.
+function replaceTests(dir, files) {
+  const next = join(dir, 'tests.new'), old = join(dir, 'tests.old'), cur = join(dir, 'tests');
+  rmSync(next, { recursive: true, force: true });
+  rmSync(old, { recursive: true, force: true });
+  for (const f of files) {
+    mkdirSync(dirname(join(next, f.path)), { recursive: true });
+    writeFileSync(join(next, f.path), f.data);
+  }
+  try {
+    if (existsSync(cur)) renameSync(cur, old);
+    renameSync(next, cur);
+  } catch (e) {
+    if (!existsSync(cur) && existsSync(old)) renameSync(old, cur);
+    throw e;
+  }
+  rmSync(old, { recursive: true, force: true });
+}
+
+export function register(router) {
+  const home = (ctx, status = 200, err) => {
+    const { db } = ctx, q = (ctx.query.get('q') ?? '').trim().toLowerCase();
+    const problems = db.prepare('SELECT code,title,public,groups FROM problems ORDER BY code').all()
+      .map((p) => ({ ...p, tests: JSON.parse(p.groups).reduce((s, g) => s + g.tests, 0) }));
+    const users = db.prepare('SELECT id,username,name FROM users WHERE instr(username, ?) > 0 ORDER BY username LIMIT 20').all(q);
+    send(ctx.res, status, adminHome({ user: ctx.user, problems, contests: db.prepare('SELECT * FROM contests ORDER BY start_at DESC').all(), users, q, msg: ctx.query.get('msg'), err }));
+  };
+  router.get('/admin', gate((ctx) => home(ctx)));
+
+  const showProblem = (ctx, p, status = 200, v, err) => {
+    const groups = p ? JSON.parse(p.groups) : [];
+    send(ctx.res, status, problemForm({ user: ctx.user, problem: p, v: v ?? { ...p, public: p?.public }, err, groups, msg: ctx.query.get('msg') }));
+  };
+  router.get('/admin/problems/new', gate((ctx) => showProblem(ctx, null, 200, { time_ms: '1000', memory_mb: '256' })));
+  router.post('/admin/problems/new', gate(async (ctx) => {
+    const r = readProblem(await formOf(ctx), false, []);
+    if (!r.err && ctx.db.prepare('SELECT 1 FROM problems WHERE code=?').get(r.row.code)) r.err = { field: 'code', error: 'Mã bài này đã được dùng' };
+    if (r.err) return showProblem(ctx, null, 400, r.v, r.err);
+    const x = r.row;
+    ctx.db.prepare('INSERT INTO problems(code,title,legend,input,output,notes,time_ms,memory_mb,public,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run(x.code, x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, ctx.now);
+    to(ctx, `/admin/problems/${x.code}`, 'Đã tạo bài tập. Giờ hãy tải bộ test lên.');
+  }));
+  router.get('/admin/problems/:code', gate((ctx) => { const p = problemOf(ctx); p ? showProblem(ctx, p) : notFound(ctx.res, ctx.user); }));
+  router.post('/admin/problems/:code', gate(async (ctx) => {
+    const p = problemOf(ctx);
+    if (!p) return notFound(ctx.res, ctx.user);
+    const r = readProblem({ ...(await formOf(ctx)), code: p.code }, true, JSON.parse(p.groups));
+    if (r.err) return showProblem(ctx, p, 400, r.v, r.err);
+    const x = r.row;
+    ctx.db.prepare('UPDATE problems SET title=?,legend=?,input=?,output=?,notes=?,time_ms=?,memory_mb=?,public=?,groups=? WHERE id=?').run(x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, x.groups, p.id);
+    to(ctx, `/admin/problems/${p.code}`, 'Đã lưu thay đổi');
+  }));
+
+  router.post('/admin/problems/:code/tests', gate(async (ctx) => {
+    const p = problemOf(ctx);
+    if (!p) return json(ctx.res, { error: 'Không tìm thấy bài tập' }, 404);
+    const body = await readBody(ctx.req, 256 * 1024 * 1024);
+    let parsed;
+    try { parsed = parseTestZip(readZip(body)); } catch (e) { parsed = { error: e.message }; }
+    if (parsed.error) return json(ctx.res, { error: parsed.error }, 400);
+    let binary = null;
+    if (parsed.checker) {
+      const c = await compileChecker(parsed.checker, { spawnRunner: ctx.spawnRunner });
+      if (!c.ok) return json(ctx.res, { error: 'Checker không biên dịch được', log: c.log }, 400);
+      binary = c.binary;
+    }
+    const dir = dirOf(ctx, p);
+    mkdirSync(dir, { recursive: true });
+    replaceTests(dir, parsed.files);
+    rmSync(join(dir, 'checker'), { force: true });
+    if (binary) writeFileSync(join(dir, 'checker'), binary, { mode: 0o755 });
+    const old = JSON.parse(p.groups);
+    const groups = parsed.groups.map((g) => { const o = old.find((x) => x.dir === g.dir); return o ? { ...g, points: o.points, note: o.note } : g; });
+    ctx.db.prepare('UPDATE problems SET groups=?, has_checker=? WHERE id=?').run(JSON.stringify(groups), binary ? 1 : 0, p.id);
+    json(ctx.res, { groups });
+  }));
+
+  router.post('/admin/problems/:code/files', gate(async (ctx) => {
+    const p = problemOf(ctx), name = ctx.query.get('name') ?? '';
+    if (!p) return json(ctx.res, { error: 'Không tìm thấy bài tập' }, 404);
+    if (!imgName(name)) return json(ctx.res, { error: 'Tên file chỉ gồm chữ, số, dấu chấm, gạch ngang, gạch dưới và phải có đuôi png, jpg, gif, webp hoặc svg' }, 400);
+    const body = await readBody(ctx.req, 5 * 1024 * 1024);
+    mkdirSync(join(dirOf(ctx, p), 'files'), { recursive: true });
+    writeFileSync(join(dirOf(ctx, p), 'files', name), body);
+    json(ctx.res, { url: `/files/${p.code}/${name}` });
+  }));
+  router.get('/files/:code/:name', (ctx) => {
+    const p = problemOf(ctx), { name } = ctx.params;
+    const file = p && imgName(name) && canViewProblem(ctx.db, ctx.user, p, ctx.now) ? join(dirOf(ctx, p), 'files', name) : null;
+    if (!file || !existsSync(file)) return notFound(ctx.res, ctx.user);
+    const headers = { 'content-type': IMG[extname(name).toLowerCase()], 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-cache' };
+    if (name.toLowerCase().endsWith('.svg')) headers['content-security-policy'] = 'sandbox';
+    ctx.res.writeHead(200, headers);
+    ctx.res.end(readFileSync(file));
+  });
+
+  router.post('/admin/problems/:code/rejudge', gate((ctx) => {
+    const p = problemOf(ctx);
+    if (!p) return notFound(ctx.res, ctx.user);
+    to(ctx, `/admin/problems/${p.code}`, `Đã đưa ${enqueueRejudge(ctx.db, p.id).changes} bài nộp vào hàng chấm lại`);
+  }));
+
+  router.post('/admin/preview', gate(async (ctx) => send(ctx.res, 200, renderMarkdown((await formOf(ctx)).text ?? ''))));
+
+  const showContest = (ctx, c, status, v, err) => send(ctx.res, status, contestForm({ user: ctx.user, contest: c, v, err }));
+  router.get('/admin/contests/new', gate((ctx) => showContest(ctx, null, 200, { format: 'icpc', duration: '120' })));
+  router.get('/admin/contests/:id', gate((ctx) => {
+    const c = ctx.db.prepare('SELECT * FROM contests WHERE id=?').get(ctx.params.id);
+    if (!c) return notFound(ctx.res, ctx.user);
+    const codes = ctx.db.prepare('SELECT p.code FROM contest_problems cp JOIN problems p ON p.id=cp.problem_id WHERE cp.contest_id=? ORDER BY cp.position').all(c.id).map((r) => r.code);
+    showContest(ctx, c, 200, { ...c, start: toLocal(c.start_at), duration: String((c.end_at - c.start_at) / 60000), problems: codes.join('\n') });
+  }));
+  for (const path of ['/admin/contests/new', '/admin/contests/:id']) {
+    router.post(path, gate(async (ctx) => {
+      const c = ctx.params.id ? ctx.db.prepare('SELECT * FROM contests WHERE id=?').get(ctx.params.id) : null;
+      if (ctx.params.id && !c) return notFound(ctx.res, ctx.user);
+      const r = readContest(ctx.db, await formOf(ctx));
+      if (r.err) return showContest(ctx, c, 400, r.v, r.err);
+      saveContest(ctx.db, c?.id, r, ctx.now);
+      to(ctx, '/admin', c ? 'Đã lưu contest' : 'Đã tạo contest');
+    }));
+  }
+
+  router.post('/admin/users/:username/password', gate(async (ctx) => {
+    const u = ctx.db.prepare('SELECT id FROM users WHERE username=?').get(ctx.params.username);
+    if (!u) return notFound(ctx.res, ctx.user);
+    const { password = '' } = await formOf(ctx);
+    if (password.length < 6) return home(ctx, 400, 'Mật khẩu phải có ít nhất 6 ký tự');
+    ctx.db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPassword(password), u.id);
+    ctx.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
+    to(ctx, '/admin', `Đã đặt lại mật khẩu cho ${ctx.params.username}`);
+  }));
+}

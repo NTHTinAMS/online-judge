@@ -625,3 +625,38 @@ body.in-contest .workbench { top: calc(var(--top) + var(--strip)); height: calc(
 @media (max-width: 420px) {
   .top .signup { display: none; } /* the login page links to sign-up */
 }
+
+/* ---------- Admin ---------- */
+.admin-sec { margin-top: 32px; display: grid; gap: 12px; }
+.admin-sec h2 { font: 600 14px/1 var(--f-sign); letter-spacing: .09em; text-transform: uppercase; }
+.admin-sec .empty { padding: 28px 20px; }
+.admin-sec .empty p { margin: 0; }
+.admin-form { max-width: 760px; }
+.admin-form .admin-sec { margin-top: 12px; }
+.grid-2 { align-items: start; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.flash { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; padding: 10px 14px; border-radius: 8px; background: var(--green-soft); color: var(--green); font-weight: 500; }
+.flash svg.i { margin-top: 3px; }
+.flash.bad { background: var(--scarlet-soft); color: var(--scarlet); }
+.admin-search, .inline-form, .upload { display: flex; gap: 8px; align-items: center; }
+.admin-search .input { max-width: 320px; }
+.inline-form .input { max-width: 220px; height: 32px; }
+.inline-form .btn { height: 32px; }
+fieldset.field { border: 0; min-width: 0; }
+.radio-row { display: flex; flex-wrap: wrap; gap: 8px 24px; padding-top: 4px; }
+.md-box { display: grid; gap: 8px; justify-items: start; }
+.md-box textarea { justify-self: stretch; }
+.btn-sm { height: 30px; padding: 0 10px; font-size: 13px; }
+.preview { justify-self: stretch; max-width: none; padding: 4px 16px 16px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg-sunk); }
+.preview img { max-width: 100%; }
+.upload .input { flex: 1; min-width: 0; }
+.log { max-height: 260px; overflow: auto; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg-sunk); color: var(--scarlet); font-size: 12.5px; line-height: 1.6; white-space: pre-wrap; }
+.admin-form td .input { height: 32px; }
+.admin-form .pts { width: 88px; text-align: right; }
+.total { font-size: 14px; color: var(--ink-2); }
+.total output { font-size: 18px; color: var(--ink); }
+.rejudge { max-width: 760px; }
+.rejudge .btn { justify-self: start; }
+@media (max-width: 760px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .inline-form { flex-wrap: wrap; }
+}
