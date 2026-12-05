@@ -76,5 +76,5 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
   </section>
 </div>`;
   return layout({ title: contest ? `${contest.letter}. ${problem.title}` : problem.title, user, active: contest ? 'contests' : 'problems', body,
-    contestStrip: contest?.strip, scripts: user ? ['/public/js/problem.js'] : [] });
+    contestStrip: contest?.strip, scripts: [user && '/public/js/problem.js', contest && '/public/js/contest.js'].filter(Boolean) });
 }

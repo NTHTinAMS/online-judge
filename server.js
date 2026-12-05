@@ -9,10 +9,11 @@ import * as adminRoutes from './src/routes/admin.js';
 import * as problemRoutes from './src/routes/problems.js';
 import * as submissionRoutes from './src/routes/submissions.js';
 import * as userRoutes from './src/routes/users.js';
+import * as contestRoutes from './src/routes/contests.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 // Later tasks append their route modules here.
-const ROUTE_MODULES = [authRoutes, adminRoutes, problemRoutes, submissionRoutes, userRoutes];
+const ROUTE_MODULES = [authRoutes, adminRoutes, problemRoutes, submissionRoutes, userRoutes, contestRoutes];
 
 export function createServer({ db, dataDir, spawnRunner }) {
   const router = new Router();

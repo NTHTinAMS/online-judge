@@ -4,7 +4,7 @@ import { send, json, readBody, notFound } from '../router.js';
 import { canViewProblem, submitContestId, canSeeSubmission, contestState } from '../access.js';
 import { hasPending } from '../judge.js';
 import { contestBoard, maxPoints } from '../scoring.js';
-import { contestStrip } from '../views/components.js';
+import { contestStrip, stripState } from '../views/components.js';
 import { problemList, problemPage, LANGS } from '../views/problem.js';
 import { resultPanel } from '../views/network.js';
 
@@ -23,11 +23,6 @@ function samplesOf(dataDir, p) {
   }
   return out;
 }
-
-// ICPC: wrong attempts on a tried stop; IOI: points.
-const stripState = (c) => !c ? undefined
-  : c.kind === 'score' ? { state: c.max > 0 && c.score === c.max ? 'solved' : 'tried', n: c.score }
-  : c.kind === 'judging' ? { state: 'pend' } : c.kind === 'tried' ? { state: 'tried', n: c.wrong } : { state: 'solved' };
 
 function showProblem(ctx, p, contest = null) {
   const { db, user } = ctx;

@@ -28,7 +28,7 @@ export function contestBoard(db, contest, now) {
         const score = Math.max(0, ...ps.map((s) => (s.status === 'done' ? s.score ?? 0 : 0)));
         total += score;
         if (score === p.max && p.max > 0) p.stat.a++;
-        return { kind: 'score', score, max: p.max };
+        return { kind: 'score', score, max: p.max, ...(ps.some((s) => s.status !== 'done') && { judging: true }) };
       }
       const win = ps.find(full);
       const wrong = ps.filter((s) => s.status === 'done' && !['CE', 'IE'].includes(s.verdict) && !full(s) && (!win || s.id < win.id)).length;

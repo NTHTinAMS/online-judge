@@ -78,14 +78,22 @@ export function pager({ page, pages, href }) {
 
 export const emptyState = (text, action) => html`<div class="empty"><p>${text}</p>${action ? html`<a class="btn btn-pri" href="${action.href}">${action.label}</a>` : ''}</div>`;
 
-// contest: row; problems: [{letter}]; statuses: {[letter]: {state: 'solved'|'tried'|'pend'|'none', n?}}
-// n = wrong attempts (ICPC) or points (IOI). The clock carries data-start/data-end for public/js countdown.
+// contestBoard cell -> strip status. Judging wins; ICPC: wrong attempts on a tried stop;
+// IOI: points, and a partial score is 'part' (amber), not 'tried' (wrong).
+export const stripState = (c) => !c ? undefined
+  : c.judging || c.kind === 'judging' ? { state: 'pend' }
+  : c.kind === 'score' ? { state: c.max > 0 && c.score === c.max ? 'solved' : c.score > 0 ? 'part' : 'tried', n: c.score }
+  : c.kind === 'tried' ? { state: 'tried', n: c.wrong } : { state: 'solved' };
+
+// contest: row; problems: [{letter}]; statuses: {[letter]: {state: 'solved'|'part'|'tried'|'pend'|'none', n?}}
+// n = wrong attempts (ICPC) or points (IOI). The clock carries data-start/data-end/data-now for public/js/contest.js.
 export function contestStrip({ contest, problems, statuses = {}, currentLetter = null, now = Date.now() }) {
   const ioi = contest.format === 'ioi';
   const phase = now < contest.start_at ? 'upcoming' : now < contest.end_at ? 'running' : 'ended';
   const label = ({ state = 'none', n } = {}) => ({
     solved: ioi && n != null ? `${n} điểm` : 'Đã giải',
     tried: ioi ? `${n ?? 0} điểm` : `Sai ${n ?? 0} lần`,
+    part: `${n ?? 0} điểm`,
     pend: 'Đang chấm',
   })[state] ?? 'Chưa nộp';
   const stops = problems.map(({ letter }) => {
@@ -93,7 +101,7 @@ export function contestStrip({ contest, problems, statuses = {}, currentLetter =
     const here = letter === currentLetter;
     const text = here ? `${letter} · Bài đang xem${st.state && st.state !== 'none' ? ` · ${label(st)}` : ''}` : `${letter} · ${label(st)}`;
     const cls = here ? 'here' : st.state && st.state !== 'none' ? st.state : '';
-    return html`<li class="cstop${cls ? ' ' + cls : ''}"><a href="/contests/${contest.id}/problem/${letter}"${here ? raw(' aria-current="page"') : ''} aria-label="${text}" title="${text}"${!here && st.state === 'tried' ? html` data-n="${st.n ?? 0}"` : ''}>${letter}</a></li>`;
+    return html`<li class="cstop${cls ? ' ' + cls : ''}"><a href="/contests/${contest.id}/problem/${letter}"${here ? raw(' aria-current="page"') : ''} aria-label="${text}" title="${text}"${!here && (st.state === 'tried' || st.state === 'part') ? html` data-n="${st.n ?? 0}"` : ''}>${letter}</a></li>`;
   });
   const clockBody = phase === 'running' ? html`${icon('clock')}Còn lại <b>${clock(contest.end_at - now)}</b>`
     : phase === 'upcoming' ? html`${icon('clock')}Bắt đầu sau <b>${clock(contest.start_at - now)}</b>`
@@ -102,6 +110,6 @@ export function contestStrip({ contest, problems, statuses = {}, currentLetter =
   return html`<div class="contest" role="region" aria-label="${region}">
   <div class="contest-name"><a href="/contests/${contest.id}"><b>${contest.name}</b></a><span class="sign">${ioi ? 'IOI' : 'ICPC'}</span></div>
   ${problems.length ? html`<ol class="cline" aria-label="Các bài trong contest">${stops}</ol>` : ''}
-  <div class="contest-clock" data-start="${contest.start_at}" data-end="${contest.end_at}">${clockBody}</div>
+  <div class="contest-clock" data-start="${contest.start_at}" data-end="${contest.end_at}" data-now="${now}">${clockBody}</div>
 </div>`;
 }
