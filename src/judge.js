@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { scoreSubmission } from './scoring.js';
 
+// swappable in tests
+export const io = { spawn, execFile };
+
 export const nextQueued = (db) => db.prepare("SELECT * FROM submissions WHERE status='queued' ORDER BY rejudge, id LIMIT 1").get() ?? null;
 export const requeueStuck = (db) => db.exec("UPDATE submissions SET status='queued' WHERE status='judging'");
 export const hasPending = (db, userId) => !!db.prepare("SELECT 1 FROM submissions WHERE user_id=? AND rejudge=0 AND status IN ('queued','judging')").get(userId);
@@ -20,18 +23,22 @@ export async function* spawnRunner({ problemDir, jobDir, memory_mb, hasChecker, 
     '--cap-drop', 'ALL', '--cap-add', 'SETUID', '--cap-add', 'SETGID', '--cap-add', 'CHOWN', '--cap-add', 'KILL', '--cap-add', 'DAC_OVERRIDE',
     '--security-opt', 'no-new-privileges', '-v', `${join(problemDir, 'tests')}:/secret/tests:ro`, '-v', `${jobDir}:/secret/job:ro`,
     ...(hasChecker ? ['-v', `${join(problemDir, 'checker')}:/secret/checker:ro`] : []), 'cham-judge'];
-  const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = io.spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const exited = new Promise((ok) => child.on('close', ok));
   let tail = '';
   child.stderr.on('data', (d) => { tail = (tail + d).slice(-4096); });
   child.on('error', (e) => { tail += String(e); }); // surfaces as a missing `done` -> IE
   let killing; // idempotent: runs `docker rm -f` once (async, 10 s cap)
-  const kill = () => killing ??= new Promise((ok) => execFile('docker', ['rm', '-f', name], { timeout: 10000 }, () => { child.kill(); ok(); }));
+  const kill = () => killing ??= new Promise((ok) => io.execFile('docker', ['rm', '-f', name], { timeout: 10000 }, () => { child.kill(); ok(); }));
   signal?.addEventListener('abort', kill);
   try {
     for await (const line of createInterface({ input: child.stdout })) if (line.trim()) yield JSON.parse(line);
-    await Promise.race([exited, new Promise((ok) => setTimeout(ok, 5000).unref())]);
   } finally {
+    if (child.exitCode === null) { // give a clean exit 5 s before resorting to `docker rm -f`
+      let t;
+      await Promise.race([exited, new Promise((ok) => { t = setTimeout(ok, 5000); })]);
+      clearTimeout(t);
+    }
     if (child.exitCode === null) await kill();
     if (killing || child.exitCode) console.error(`docker runner ${name} failed:`, tail.trim());
   }

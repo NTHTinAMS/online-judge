@@ -1,12 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
+import { EventEmitter } from 'node:events';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/db.js';
 import { scoreSubmission } from '../src/scoring.js';
-import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, spawnRunner as dockerRunner } from '../src/judge.js';
+import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, spawnRunner as dockerRunner, io } from '../src/judge.js';
 
 const skip = spawnSync('docker', ['info']).status !== 0 && 'docker not running';
 const G = [{ dir: 'sample', points: 0, tests: 1, sample: true }, { dir: 'sub1', points: 40, tests: 2, sample: false }, { dir: 'sub2', points: 60, tests: 2, sample: false }];
@@ -141,6 +143,41 @@ test('worker survives a db error', async () => {
   for (let i = 0; i < 100 && get(db, id).status !== 'done'; i++) await new Promise((ok) => setTimeout(ok, 20));
   w.stop();
   assert.ok(thrown); assert.equal(get(db, id).verdict, 'CE');
+});
+
+function fakeDocker({ exitAfter }) {
+  const calls = [], logs = [];
+  const orig = [io.spawn, io.execFile, console.error];
+  io.spawn = () => {
+    const c = new EventEmitter();
+    c.exitCode = null; c.stderr = Readable.from([]);
+    c.stdout = new Readable({ read() {} });
+    const end = (code) => { c.exitCode = code; c.stdout.push(null); setTimeout(() => c.emit('close', code), 1); };
+    c.kill = () => end(137);
+    if (exitAfter != null) { c.stdout.push('{"done":true}\n'); setTimeout(() => end(0), exitAfter); }
+    return c;
+  };
+  io.execFile = (cmd, args, o, cb) => { calls.push(args); cb(); };
+  console.error = (...a) => logs.push(a);
+  return { calls, logs, restore: () => ([io.spawn, io.execFile, console.error] = orig) };
+}
+const a0 = { problemDir: 'p', jobDir: 'j', memory_mb: 64, hasChecker: false, name: 'cham-x' };
+
+test('clean exit: no docker rm, nothing logged', async () => {
+  const f = fakeDocker({ exitAfter: 20 });
+  try { for await (const _ of dockerRunner(a0)); } finally { f.restore(); }
+  assert.deepEqual(f.calls, []); assert.deepEqual(f.logs, []);
+});
+
+test('abort: docker rm -f is called', async () => {
+  const f = fakeDocker({}); const ac = new AbortController();
+  try {
+    const it = dockerRunner({ ...a0, signal: ac.signal });
+    const p = it.next();
+    ac.abort();
+    await p;
+  } finally { f.restore(); }
+  assert.deepEqual(f.calls, [['rm', '-f', 'cham-x']]);
 });
 
 test('end-to-end AC through docker', { skip }, async () => {
