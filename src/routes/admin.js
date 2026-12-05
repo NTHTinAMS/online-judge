@@ -7,6 +7,7 @@ import { compileChecker, enqueueRejudge } from '../judge.js';
 import { hashPassword } from '../auth.js';
 import { renderMarkdown } from '../markdown.js';
 import { canViewProblem } from '../access.js';
+import { scoreSubmission, maxPoints } from '../scoring.js';
 import { adminHome, problemForm, contestForm, forbidden } from '../views/admin.js';
 
 const TZ = 7 * 3600000; // Asia/Ho_Chi_Minh has no DST
@@ -56,11 +57,13 @@ function readContest(db, f) {
   if (dur == null) return err('duration', 'Thời lượng phải từ 1 đến 20160 phút');
   const codes = String(f.problems ?? '').split('\n').map((s) => s.trim().toUpperCase()).filter(Boolean);
   if (!codes.length) return err('problems', 'Cần ít nhất một bài tập');
+  if (codes.length > 26) return err('problems', 'Một contest có tối đa 26 bài (A–Z)');
   if (new Set(codes).size < codes.length) return err('problems', 'Mỗi bài tập chỉ được xuất hiện một lần');
   const ids = [];
   for (const c of codes) {
-    const p = db.prepare('SELECT id FROM problems WHERE code=?').get(c);
+    const p = db.prepare('SELECT id, groups FROM problems WHERE code=?').get(c);
     if (!p) return err('problems', `Không có bài tập nào mã ${c}`);
+    if (!maxPoints(p.groups)) return err('problems', `Bài ${c} chưa có điểm: hãy tải bộ test và đặt điểm cho các nhóm trước`);
     ids.push(p.id);
   }
   return { v, ids, row: { name, format: f.format === 'ioi' ? 'ioi' : 'icpc', start_at: start, end_at: start + dur * 60000, invite_code: String(f.invite_code ?? '').trim() || null } };
@@ -126,8 +129,18 @@ export function register(router) {
     if (!p) return notFound(ctx.res, ctx.user);
     const r = readProblem({ ...(await formOf(ctx)), code: p.code }, true, JSON.parse(p.groups));
     if (r.err) return showProblem(ctx, p, 400, r.v, r.err);
-    const x = r.row;
-    ctx.db.prepare('UPDATE problems SET title=?,legend=?,input=?,output=?,notes=?,time_ms=?,memory_mb=?,public=?,groups=? WHERE id=?').run(x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, x.groups, p.id);
+    const x = r.row, { db } = ctx;
+    db.exec('BEGIN');
+    try {
+      db.prepare('UPDATE problems SET title=?,legend=?,input=?,output=?,notes=?,time_ms=?,memory_mb=?,public=?,groups=? WHERE id=?').run(x.title, x.legend, x.input, x.output, x.notes, x.time_ms, x.memory_mb, x.public, x.groups, p.id);
+      // points may have changed: re-score finished submissions from their stored per-test results
+      const groups = JSON.parse(x.groups), upd = db.prepare('UPDATE submissions SET score=?, verdict=? WHERE id=?');
+      for (const s of db.prepare("SELECT id, results FROM submissions WHERE problem_id=? AND status='done' AND verdict NOT IN ('CE','IE')").all(p.id)) {
+        const { score, verdict } = scoreSubmission(groups, JSON.parse(s.results || '[]'));
+        upd.run(score, verdict, s.id);
+      }
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); throw e; }
     to(ctx, `/admin/problems/${p.code}`, 'Đã lưu thay đổi');
   }));
 

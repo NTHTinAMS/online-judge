@@ -127,6 +127,22 @@ test('bad zip or failing checker returns 400 and leaves old tests alone', async 
   } finally { await t.close(); }
 });
 
+test('saving points re-scores finished submissions from their stored results', async () => {
+  const t = await setup();
+  try {
+    await t.post('/admin/problems/new', P);
+    await upload(t, 'CAP_DOI', zipBody());
+    const u = t.db.prepare('SELECT id FROM users').get().id;
+    const res = (v2) => JSON.stringify([{ g: 0, t: 1, v: 'AC', time_ms: 1, mem_kb: 1 }, { g: 1, t: 1, v: 'AC', time_ms: 1, mem_kb: 1 }, { g: 2, t: 1, v: v2, time_ms: 1, mem_kb: 1 }]);
+    const ins = t.db.prepare("INSERT INTO submissions(user_id,problem_id,lang,source,status,verdict,score,results,created_at) VALUES(?,1,'py3','x','done',?,0,?,0)");
+    ins.run(u, 'WA', res('WA'));
+    ins.run(u, 'AC', res('AC'));
+    ins.run(u, 'CE', '[]');
+    await t.post('/admin/problems/CAP_DOI', { ...P, gp_1: '40', gp_2: '60' });
+    assert.deepEqual(t.db.prepare('SELECT verdict, score FROM submissions ORDER BY id').all().map((r) => [r.verdict, r.score]), [['WA', 40], ['AC', 100], ['CE', 0]]);
+  } finally { await t.close(); }
+});
+
 test('rejudge queues every finished submission of that problem', async () => {
   const t = await setup();
   try {
@@ -148,6 +164,14 @@ test('contest: unknown problem code is named; valid contest stores UTC+7 times',
   try {
     await t.post('/admin/problems/new', P);
     const C = { name: 'Vòng 1', format: 'icpc', start: '2026-12-05T08:00', duration: '120', invite_code: 'abc', problems: 'CAP_DOI\nzzz' };
+    const zero = await t.post('/admin/contests/new', { ...C, problems: 'CAP_DOI' }); // no points yet: could never be solved
+    assert.equal(zero.status, 400);
+    assert.match(await zero.text(), /CAP_DOI chưa có điểm/);
+    await upload(t, 'CAP_DOI', zipBody());
+    await t.post('/admin/problems/CAP_DOI', { ...P, gp_1: '40', gp_2: '60' });
+    const many = await t.post('/admin/contests/new', { ...C, problems: Array.from({ length: 27 }, (_, i) => `P${i}`).join('\n') });
+    assert.equal(many.status, 400);
+    assert.match(await many.text(), /tối đa 26 bài/);
     const bad = await t.post('/admin/contests/new', C);
     assert.equal(bad.status, 400);
     assert.match(await bad.text(), /ZZZ/);

@@ -9,7 +9,8 @@ export const LANGS = ['cpp17', 'cpp20', 'py3'];
 // best: viewer's best done score (null = no finished submission)
 function mine(p) {
   if (p.best == null) return html`<span class="meta" aria-hidden="true">—</span><span class="sr">Chưa nộp</span>`;
-  if (p.max > 0 && p.best === p.max) return html`<span class="vchip ok"><span class="sign">AC</span>Đã giải</span>`;
+  if (!p.max) return html`<span class="meta">Đã nộp</span>`; // points not set yet: 0 / 0 is not a failure
+  if (p.best === p.max) return html`<span class="vchip ok"><span class="sign">AC</span>Đã giải</span>`;
   return html`<span class="vchip ${p.best > 0 ? 'part' : 'bad'}">${p.best} / ${p.max} điểm</span>`;
 }
 
