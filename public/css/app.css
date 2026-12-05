@@ -91,8 +91,8 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .sign { font-family: var(--f-sign); font-weight: 600; text-transform: uppercase; letter-spacing: .07em; }
 .m { font: italic 1.08em/1 var(--f-math); }
 .mono { font-family: var(--f-mono); font-variant-ligatures: none; font-feature-settings: "calt" 0; }
-.skip { position: absolute; left: 12px; top: -60px; z-index: 40; padding: 8px 14px; border-radius: 8px; background: var(--cobalt); color: var(--on-cobalt); font-weight: 500; }
-.skip:focus { top: 10px; }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 40; padding: 8px 14px; border-radius: 8px; background: var(--cobalt); color: var(--on-cobalt); font-weight: 500; }
+.skip-link:focus { top: 10px; }
 
 /* ---------- Top bar ---------- */
 .top {

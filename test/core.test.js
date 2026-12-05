@@ -169,3 +169,37 @@ test('auth pages keep values, describe errors, honour safe ?next=', async () => 
     assert.match(page, /action="\/login\?next=%2Fx"/);
   } finally { await t.close(); }
 });
+
+test('skip link class does not collide with .skip test states', async () => {
+  const t = await startTestServer();
+  try {
+    const page = await (await fetch(t.url + '/login')).text();
+    assert.match(page, /<a class="skip-link" href="#main">/);
+    assert.ok(!page.includes('class="skip"'));
+  } finally { await t.close(); }
+});
+
+test('non-ASCII ?next= falls back to /problems with a valid Location', async () => {
+  const t = await startTestServer();
+  try {
+    t.signup('lan_2');
+    const res = await fetch(t.url + '/login?next=/problems/%C4%91', form({ username: 'lan_2', password: 'secret1' }));
+    assert.equal(res.status, 303);
+    assert.equal(res.headers.get('location'), '/problems');
+  } finally { await t.close(); }
+});
+
+test('static files revalidate: no-cache + Last-Modified, 304 on If-Modified-Since', async () => {
+  const t = await startTestServer();
+  try {
+    const res = await fetch(t.url + '/public/css/app.css');
+    assert.equal(res.headers.get('cache-control'), 'no-cache');
+    const lm = res.headers.get('last-modified');
+    assert.ok(lm);
+    const again = await fetch(t.url + '/public/css/app.css', { headers: { 'if-modified-since': lm } });
+    assert.equal(again.status, 304);
+    assert.equal(await again.text(), '');
+    const old = await fetch(t.url + '/public/css/app.css', { headers: { 'if-modified-since': new Date(0).toUTCString() } });
+    assert.equal(old.status, 200);
+  } finally { await t.close(); }
+});

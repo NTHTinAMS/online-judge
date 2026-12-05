@@ -30,15 +30,20 @@ export function readBody(req, limitBytes) {
 }
 export const parseForm = (buf) => Object.fromEntries(new URLSearchParams(buf.toString('utf8')));
 
-export function serveStatic(res, rootDir, urlPath) {
+// no-cache + Last-Modified: browsers revalidate every load, so an update never serves stale CSS/JS.
+export function serveStatic(res, rootDir, urlPath, req) {
   let p;
   try { p = decodeURIComponent(urlPath); } catch { return notFound(res); }
   const root = resolve(rootDir);
   const file = resolve(root, '.' + p);
   if (p.includes('\0') || p.split(/[\\/]/).includes('..') || !file.startsWith(root + sep)) return notFound(res);
   try {
-    if (!statSync(file).isFile()) return notFound(res);
-    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'public, max-age=86400' });
+    const st = statSync(file);
+    if (!st.isFile()) return notFound(res);
+    const mtime = Math.floor(st.mtimeMs / 1000) * 1000; // HTTP dates have 1 s resolution
+    const headers = { 'cache-control': 'no-cache', 'last-modified': new Date(mtime).toUTCString() };
+    if (Date.parse(req?.headers['if-modified-since'] ?? '') >= mtime) { res.writeHead(304, headers); return res.end(); }
+    res.writeHead(200, { ...headers, 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream' });
     res.end(readFileSync(file));
   } catch { notFound(res); }
 }

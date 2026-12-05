@@ -19,7 +19,7 @@ export function layout({ title, user, active = null, body, contestStrip, scripts
 </head>
 <body${cls ? html` class="${cls}"` : ''}>
 ${ICONS}
-<a class="skip" href="#main">Bỏ qua đến nội dung</a>
+<a class="skip-link" href="#main">Bỏ qua đến nội dung</a>
 <header class="top">
   <a class="brand" href="/problems" aria-label="Chấm, trang chủ"><span class="brand-ring" aria-hidden="true"></span><b>Chấm</b></a>
   <div class="menu" id="menu">

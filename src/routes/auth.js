@@ -5,8 +5,9 @@ import { send, redirect, readBody, parseForm } from '../router.js';
 import { register as signUp, login, createSession, destroySession, sidFromRequest } from '../auth.js';
 
 const COOKIE = 'HttpOnly; SameSite=Lax; Path=/';
-// Same-site path only: no "//host", no "/\host" (browsers read it as //), no control characters.
-const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[^\\\x00-\x1f]*$/.test(n) ? n : null);
+// Same-site path only: no "//host", no "/\host" (browsers read it as //); printable ASCII only
+// (control chars and non-ASCII would make writeHead throw after the session cookie is set).
+const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[\x20-\x5b\x5d-\x7e]*$/.test(n) ? n : null);
 const withNext = (path, next) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
 
 // spec: [name, label, {type, hint, autocomplete, ...attrs}]; err = {field, error}

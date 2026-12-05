@@ -16,7 +16,7 @@ export function createServer({ db, dataDir, spawnRunner }) {
   return http.createServer((req, res) => {
     let pathname;
     try { pathname = new URL(req.url, 'http://x').pathname; } catch { res.writeHead(400).end(); return; }
-    if (req.method === 'GET' && pathname.startsWith('/public/')) return serveStatic(res, join(root, 'public'), pathname.slice('/public'.length));
+    if (req.method === 'GET' && pathname.startsWith('/public/')) return serveStatic(res, join(root, 'public'), pathname.slice('/public'.length), req);
     router.handle(req, res, { db, dataDir, spawnRunner });
   });
 }
