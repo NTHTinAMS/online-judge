@@ -39,10 +39,10 @@ export function register(db, { username, name, password }) {
   username = String(username ?? '').trim().toLowerCase();
   name = String(name ?? '').trim();
   password = String(password ?? '');
-  if (!/^[a-z0-9_]{3,20}$/.test(username)) return { error: 'Tên đăng nhập gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới' };
-  if (name.length < 1 || name.length > 60) return { error: 'Họ tên phải từ 1 đến 60 ký tự' };
-  if (password.length < 6) return { error: 'Mật khẩu phải có ít nhất 6 ký tự' };
-  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return { error: 'Tên đăng nhập đã có người dùng' };
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return { field: 'username', error: 'Tên đăng nhập gồm 3–20 ký tự: chữ thường, số hoặc dấu gạch dưới' };
+  if (name.length < 1 || name.length > 60) return { field: 'name', error: 'Họ tên phải từ 1 đến 60 ký tự' };
+  if (password.length < 6) return { field: 'password', error: 'Mật khẩu phải có ít nhất 6 ký tự' };
+  if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return { field: 'username', error: 'Tên đăng nhập đã có người dùng' };
   const id = db.prepare('INSERT INTO users(username, name, pass, created_at) VALUES (?,?,?,?)').run(username, name, hashPassword(password), Date.now()).lastInsertRowid;
   return { user: db.prepare('SELECT * FROM users WHERE id = ?').get(id) };
 }

@@ -44,7 +44,7 @@ export function serveStatic(res, rootDir, urlPath) {
 }
 
 export function notFound(res, user = null) {
-  send(res, 404, layout({ title: 'Không tìm thấy', user, body: html`<h1>404</h1><p>Không tìm thấy trang này.</p>` }));
+  send(res, 404, layout({ title: 'Không tìm thấy', user, body: html`<div class="page"><div class="empty"><h1>Không tìm thấy trang này</h1><p>Đường dẫn có thể đã sai, hoặc bạn chưa có quyền xem trang này.</p><a class="btn btn-sec" href="/problems">Về danh sách bài tập</a></div></div>` }));
 }
 
 export class Router {

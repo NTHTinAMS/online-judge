@@ -115,3 +115,57 @@ test('malformed percent-escape in a route param is 400', async () => {
     assert.equal((await fetch(`http://127.0.0.1:${srv.address().port}/p/%E0%A4%A`)).status, 400);
   } finally { srv.closeAllConnections(); srv.close(); }
 });
+
+test('layout: assets, nav, escaped name', async () => {
+  const t = await startTestServer();
+  try {
+    let page = await (await fetch(t.url + '/login')).text();
+    assert.match(page, /<html lang="vi"/);
+    assert.ok(page.includes('<link rel="stylesheet" href="/public/css/app.css"'));
+    assert.ok(page.includes('<link rel="stylesheet" href="/public/css/fonts.css"'));
+    assert.ok(page.includes('<link rel="stylesheet" href="/public/vendor/katex/katex.min.css"'));
+    const nav = /<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/.exec(page)[1];
+    assert.deepEqual([...nav.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1]), ['Bài tập', 'Bài nộp', 'Contest', 'Bảng xếp hạng']);
+    assert.match(page, /href="\/register"/);
+    const { user } = register(t.db, { username: 'xss_1', name: '<b>x</b>', password: 'secret1' });
+    t.db.prepare('UPDATE users SET setter = 1 WHERE id = ?').run(user.id);
+    const cookie = `sid=${(await import('../src/auth.js')).createSession(t.db, user.id)}`;
+    page = await (await fetch(t.url + '/login', { headers: { cookie } })).text();
+    assert.ok(page.includes('&lt;b&gt;x&lt;/b&gt;'));
+    assert.ok(!page.includes('<b>x</b>'));
+    assert.match(page, /href="\/admin"[^>]*>Quản trị</);
+    const fonts = await (await fetch(t.url + '/public/css/fonts.css')).text();
+    const urls = [...fonts.matchAll(/url\((\/public\/fonts\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    assert.equal(urls.length, 27);
+    for (const u of urls) assert.equal((await fetch(t.url + u)).status, 200, u);
+    assert.equal((await fetch(t.url + '/public/vendor/katex/katex.min.css')).status, 200);
+    assert.equal((await fetch(t.url + '/public/js/app.js')).status, 200);
+    const css = await (await fetch(t.url + '/public/css/app.css')).text();
+    assert.ok(css.length > 1000);
+    assert.ok(!css.includes('mockbar') && !css.includes('#s-') && !css.includes('#t-'));
+  } finally { await t.close(); }
+});
+
+test('auth pages keep values, describe errors, honour safe ?next=', async () => {
+  const t = await startTestServer();
+  try {
+    let res = await fetch(t.url + '/register?next=/problems/A', form({ username: 'ab', name: 'Lan <i>', password: 'secret1' }));
+    let page = await res.text();
+    assert.match(page, /value="ab"/);
+    assert.match(page, /value="Lan &lt;i&gt;"/);
+    assert.match(page, /aria-describedby="[^"]*err-username/);
+    assert.match(page, /id="err-username"[^>]*>(<svg[^]*?<\/svg>)?Tên đăng nhập gồm/);
+    assert.match(page, /aria-invalid="true"/);
+    res = await fetch(t.url + '/register?next=/problems/A', form({ username: 'lan_1', name: 'Lan', password: 'secret1' }));
+    assert.equal(res.headers.get('location'), '/problems/A');
+    res = await fetch(t.url + '/login?next=//evil.test', form({ username: 'lan_1', password: 'secret1' }));
+    assert.equal(res.headers.get('location'), '/problems');
+    res = await fetch(t.url + '/login?next=' + encodeURIComponent('/\\evil.test'), form({ username: 'lan_1', password: 'secret1' }));
+    assert.equal(res.headers.get('location'), '/problems');
+    page = await (await fetch(t.url + '/login?next=/x', form({ username: 'lan_1', password: 'nope00' }))).text();
+    assert.match(page, /role="alert"[^>]*>(<svg[^]*?<\/svg>)?Sai tên đăng nhập hoặc mật khẩu/);
+    assert.ok(!page.includes('value="nope00"'));
+    assert.match(page, /value="lan_1"/);
+    assert.match(page, /action="\/login\?next=%2Fx"/);
+  } finally { await t.close(); }
+});

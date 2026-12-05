@@ -1,36 +1,75 @@
 import { html } from '../html.js';
 import { layout } from '../views/layout.js';
+import { icon } from '../views/components.js';
 import { send, redirect, readBody, parseForm } from '../router.js';
 import { register as signUp, login, createSession, destroySession, sidFromRequest } from '../auth.js';
 
 const COOKIE = 'HttpOnly; SameSite=Lax; Path=/';
-const page = (ctx, title, error, fields) => send(ctx.res, 200, layout({
-  title, user: ctx.user,
-  body: html`<h1>${title}</h1>${error && html`<p role="alert">${error}</p>`}
-<form method="post">${fields}<button>${title}</button></form>`,
-}));
-const field = (name, label, type = 'text') => html`<label>${label} <input name="${name}" type="${type}" required></label>`;
+// Same-site path only: no "//host", no "/\host" (browsers read it as //), no control characters.
+const safeNext = (n) => (typeof n === 'string' && /^\/(?![/\\])[^\\\x00-\x1f]*$/.test(n) ? n : null);
+const withNext = (path, next) => (next ? `${path}?next=${encodeURIComponent(next)}` : path);
+
+// spec: [name, label, {type, hint, autocomplete, ...attrs}]; err = {field, error}
+function field([name, label, opt], values, err) {
+  const bad = err?.field === name;
+  const hint = !bad && opt.hint; // the error restates the rule, so it replaces the hint
+  const ids = [hint && `hint-${name}`, bad && `err-${name}`].filter(Boolean).join(' ');
+  return html`<div class="field">
+  <label for="f-${name}">${label}</label>
+  <input class="input" id="f-${name}" name="${name}" type="${opt.type ?? 'text'}" autocomplete="${opt.autocomplete}" required${opt.extra ?? ''}${name === 'password' ? '' : html` value="${values[name] ?? ''}"`}${ids ? html` aria-describedby="${ids}"` : ''}${bad ? html` aria-invalid="true"` : ''}>
+  ${hint ? html`<p class="hint" id="hint-${name}">${hint}</p>` : ''}
+  ${bad ? html`<p class="field-err" id="err-${name}" role="alert">${icon('alert')}${err.error}</p>` : ''}
+</div>`;
+}
+
+const USER = ['username', 'Tên đăng nhập', { autocomplete: 'username', extra: html` maxlength="20" autocapitalize="none" spellcheck="false"` }];
+const FORMS = {
+  login: { title: 'Đăng nhập', lead: 'Đăng nhập để nộp bài và xem kết quả chấm.', fields: [USER, ['password', 'Mật khẩu', { type: 'password', autocomplete: 'current-password' }]],
+    alt: (next) => html`Chưa có tài khoản? <a class="link" href="${withNext('/register', next)}">Đăng ký</a>` },
+  register: { title: 'Đăng ký', lead: 'Tạo tài khoản để nộp bài và tham gia contest.',
+    fields: [
+      [USER[0], USER[1], { ...USER[2], hint: '3–20 ký tự: chữ thường, số hoặc dấu gạch dưới.' }],
+      ['name', 'Họ tên', { autocomplete: 'name', extra: html` maxlength="60"` }],
+      ['password', 'Mật khẩu', { type: 'password', autocomplete: 'new-password', hint: 'Ít nhất 6 ký tự.', extra: html` minlength="6"` }],
+    ],
+    alt: (next) => html`Đã có tài khoản? <a class="link" href="${withNext('/login', next)}">Đăng nhập</a>` },
+};
+
+function page(ctx, kind, values = {}, err = null) {
+  const f = FORMS[kind];
+  const next = safeNext(ctx.query.get('next'));
+  send(ctx.res, 200, layout({
+    title: f.title, user: ctx.user,
+    body: html`<div class="auth">
+  <h1>${f.title}</h1>
+  <p class="lead">${f.lead}</p>
+  <form method="post" action="${withNext('/' + kind, next)}" novalidate>
+    ${f.fields.map((spec) => field(spec, values, err))}
+    <button class="btn btn-pri">${f.title}</button>
+  </form>
+  <p class="auth-alt">${f.alt(next)}</p>
+</div>`,
+  }));
+}
 
 export function register(router) {
   router.get('/', ({ res }) => redirect(res, '/problems'));
-
-  const loginForm = (ctx, error) => page(ctx, 'Đăng nhập', error, [field('username', 'Tên đăng nhập'), field('password', 'Mật khẩu', 'password')]);
-  const signupForm = (ctx, error) => page(ctx, 'Đăng ký', error, [field('username', 'Tên đăng nhập'), field('name', 'Họ tên'), field('password', 'Mật khẩu', 'password')]);
-  router.get('/login', (ctx) => loginForm(ctx));
-  router.get('/register', (ctx) => signupForm(ctx));
+  router.get('/login', (ctx) => page(ctx, 'login'));
+  router.get('/register', (ctx) => page(ctx, 'register'));
 
   const start = (ctx, user) => {
     ctx.res.setHeader('set-cookie', `sid=${createSession(ctx.db, user.id)}; ${COOKIE}; Max-Age=2592000`);
-    redirect(ctx.res, '/problems', 303);
+    redirect(ctx.res, safeNext(ctx.query.get('next')) ?? '/problems', 303);
   };
   router.post('/login', async (ctx) => {
     const f = parseForm(await readBody(ctx.req, 10_000));
     const user = login(ctx.db, f.username, f.password);
-    user ? start(ctx, user) : loginForm(ctx, 'Sai tên đăng nhập hoặc mật khẩu');
+    user ? start(ctx, user) : page(ctx, 'login', f, { field: 'password', error: 'Sai tên đăng nhập hoặc mật khẩu' });
   });
   router.post('/register', async (ctx) => {
-    const { user, error } = signUp(ctx.db, parseForm(await readBody(ctx.req, 10_000)));
-    user ? start(ctx, user) : signupForm(ctx, error);
+    const f = parseForm(await readBody(ctx.req, 10_000));
+    const { user, error, field: bad } = signUp(ctx.db, f);
+    user ? start(ctx, user) : page(ctx, 'register', f, { field: bad, error });
   });
   router.post('/logout', (ctx) => {
     const sid = sidFromRequest(ctx.req);
