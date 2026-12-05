@@ -165,7 +165,8 @@ const a0 = { problemDir: 'p', jobDir: 'j', memory_mb: 64, hasChecker: false, nam
 
 test('clean exit: no docker rm, nothing logged', async () => {
   const f = fakeDocker({ exitAfter: 20 });
-  try { for await (const _ of dockerRunner(a0)); } finally { f.restore(); }
+  // early return() (break) while the child is still running
+  try { for await (const l of dockerRunner(a0)) { assert.ok(l.done); break; } } finally { f.restore(); }
   assert.deepEqual(f.calls, []); assert.deepEqual(f.logs, []);
 });
 
