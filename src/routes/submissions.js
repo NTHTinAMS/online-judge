@@ -37,10 +37,17 @@ export function register(router) {
     const where = [], args = [];
     if (mine) { where.push('s.user_id=?'); args.push(user.id); }
     if (problem) { where.push('p.code=?'); args.push(problem); }
-    // shortcut: visibility is checked per row in JS (a query or two each), fine at class size; move the rules into SQL past ~10k submissions
+    // shortcut: visibility is checked in JS, memoized per (own?, problem, contest) so it costs a few queries per distinct pair;
+    // the SELECT still loads every matching row, so move the rules into SQL past ~100k submissions
+    const seen = new Map();
+    const visible = (s) => {
+      const k = `${s.user_id === user?.id}:${s.problem_id}:${s.contest_id}`;
+      if (!seen.has(k)) seen.set(k, canSeeSubmission(db, user, s, now));
+      return seen.get(k);
+    };
     const rows = db.prepare(`SELECT s.id, s.user_id, s.problem_id, s.contest_id, s.lang, s.status, s.verdict, s.score, s.time_ms, s.memory_kb, s.created_at,
       u.username, u.name, p.code, p.title, p.groups, p.time_ms limit_ms FROM submissions s JOIN users u ON u.id=s.user_id JOIN problems p ON p.id=s.problem_id
-      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY s.id DESC`).all(...args).filter((s) => canSeeSubmission(db, user, s, now));
+      ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY s.id DESC`).all(...args).filter(visible);
     const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
     const page = Math.min(pages, Math.max(1, parseInt(query.get('page'), 10) || 1));
     send(ctx.res, 200, submissionList({ user, rows: rows.slice((page - 1) * PER_PAGE, page * PER_PAGE), page, pages, mine, problem, now }));
