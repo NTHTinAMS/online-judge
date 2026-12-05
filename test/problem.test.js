@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, makeZip } from './helpers.js';
 import { renderNetwork } from '../src/views/network.js';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const H = 3600000;
 const GROUPS = [
@@ -170,5 +172,18 @@ test('contest: submit inside a running joined contest is tagged; contest page; p
 
     t.db.prepare('UPDATE contests SET start_at=?, end_at=? WHERE id=?').run(now + H, now + 2 * H, cid);
     assert.equal((await t.req(`/contests/${cid}/problem/B`, { as: t.alice })).status, 404);
+  } finally { await t.close(); }
+});
+
+test('sample output and the prefilled latest source are escaped', async () => {
+  const t = await setup();
+  try {
+    const pid = await t.addProblem('CAPDOI', 'Cặp đôi');
+    writeFileSync(join(t.dataDir, 'problems', String(pid), 'tests', 'sample', '1.out'), '<script>bad()</script>');
+    await t.submit('CAPDOI', { lang: 'cpp17', source: '</textarea><script>bad()</script>' }, t.alice);
+    const page = await (await t.req('/problems/CAPDOI', { as: t.alice })).text();
+    assert.doesNotMatch(page, /<script>bad/);
+    assert.match(page, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
+    assert.match(page, /&lt;\/textarea&gt;&lt;script&gt;/);
   } finally { await t.close(); }
 });
