@@ -3,17 +3,17 @@ import { dirname, join, extname } from 'node:path';
 import { send, json, redirect, readBody, parseForm, notFound } from '../router.js';
 import { readZip } from '../zip.js';
 import { parseTestZip } from '../testdata.js';
-import { compileChecker, enqueueRejudge } from '../judge.js';
+import { compileChecker, enqueueRejudge, requeue } from '../judge.js';
 import { hashPassword } from '../auth.js';
 import { renderMarkdown } from '../markdown.js';
 import { canViewProblem } from '../access.js';
 import { scoreSubmission, maxPoints } from '../scoring.js';
-import { adminHome, problemForm, contestForm, forbidden } from '../views/admin.js';
+import { adminHome, problemList, contestList, userList, submissionAdmin, problemForm, contestForm, forbidden } from '../views/admin.js';
 
 const TZ = 7 * 3600000; // Asia/Ho_Chi_Minh has no DST
 const IMG = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const imgName = (n) => /^[\w.-]+$/.test(n) && extname(n).toLowerCase() in IMG;
-const to = (ctx, url, msg) => redirect(ctx.res, msg ? `${url}?msg=${encodeURIComponent(msg)}` : url, 303);
+const to = (ctx, url, msg, key = 'msg') => redirect(ctx.res, msg ? `${url}${url.includes('?') ? '&' : '?'}${key}=${encodeURIComponent(msg)}` : url, 303);
 const problemOf = (ctx) => ctx.db.prepare('SELECT * FROM problems WHERE code=?').get(ctx.params.code);
 const dirOf = (ctx, p) => join(ctx.dataDir, 'problems', String(p.id));
 
@@ -31,6 +31,31 @@ const fromLocal = (s) => {
   return m && Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) - TZ;
 };
 const intIn = (s, lo, hi) => (/^\d+$/.test(s) && +s >= lo && +s <= hi ? +s : null);
+
+const PER_PAGE = 50;
+const fold = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('đ', 'd');
+const pageNo = (query) => Math.max(1, parseInt(query.get('page'), 10) || 1);
+// shortcut: lists are loaded whole and searched in JS (diacritic-insensitive); fine for a class, move to SQL past ~10k rows
+function paged(ctx, rows, text) {
+  const q = (ctx.query.get('q') ?? '').trim().slice(0, 100), f = fold(q);
+  const hits = f ? rows.filter((r) => fold(text(r)).includes(f)) : rows;
+  const pages = Math.max(1, Math.ceil(hits.length / PER_PAGE)), page = Math.min(pages, pageNo(ctx.query));
+  return { user: ctx.user, rows: hits.slice((page - 1) * PER_PAGE, page * PER_PAGE), page, pages, q, msg: ctx.query.get('msg'), err: ctx.query.get('err') };
+}
+
+const VERDICTS = ['AC', 'WA', 'TLE', 'MLE', 'RE', 'CE', 'IE'];
+// /admin/submissions filters -> the values kept in links, and a WHERE over `submissions s`.
+function subFilter(query) {
+  const get = (k) => (query.get(k) ?? '').trim().slice(0, 40);
+  const f = { problem: get('problem').toUpperCase(), user: get('user').toLowerCase(), contest: /^\d+$/.test(get('contest')) ? get('contest') : '', verdict: VERDICTS.includes(get('verdict')) ? get('verdict') : '' };
+  const where = ['1'], args = [];
+  if (f.problem) { where.push('s.problem_id=(SELECT id FROM problems WHERE code=?)'); args.push(f.problem); }
+  if (f.user) { where.push('s.user_id=(SELECT id FROM users WHERE username=?)'); args.push(f.user); }
+  if (f.contest) { where.push('s.contest_id=?'); args.push(Number(f.contest)); }
+  if (f.verdict) { where.push("s.status='done' AND s.verdict=?"); args.push(f.verdict); }
+  return { f, where: where.join(' AND '), args };
+}
+const subQuery = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
 
 function readProblem(f, edit, groups) {
   const v = { ...f, code: String(f.code ?? '').trim().toUpperCase(), title: String(f.title ?? '').trim() };
@@ -101,14 +126,64 @@ function replaceTests(dir, files) {
 }
 
 export function register(router) {
-  const home = (ctx, status = 200, err) => {
-    const { db } = ctx, q = (ctx.query.get('q') ?? '').trim().toLowerCase();
-    const problems = db.prepare('SELECT code,title,public,groups FROM problems ORDER BY code').all()
+  router.get('/admin', gate((ctx) => {
+    const n = (sql) => ctx.db.prepare(`SELECT COUNT(*) n FROM ${sql}`).get().n;
+    send(ctx.res, 200, adminHome({ user: ctx.user, counts: { problems: n('problems'), contests: n('contests'), users: n('users'), submissions: n('submissions'),
+      pending: n("submissions WHERE status IN ('queued','judging')") } }));
+  }));
+  router.get('/admin/problems', gate((ctx) => {
+    const rows = ctx.db.prepare('SELECT code,title,public,groups FROM problems ORDER BY id DESC').all()
       .map((p) => ({ ...p, tests: JSON.parse(p.groups).reduce((s, g) => s + g.tests, 0) }));
-    const users = db.prepare('SELECT id,username,name FROM users WHERE instr(username, ?) > 0 ORDER BY username LIMIT 20').all(q);
-    send(ctx.res, status, adminHome({ user: ctx.user, problems, contests: db.prepare('SELECT * FROM contests ORDER BY start_at DESC').all(), users, q, msg: ctx.query.get('msg'), err }));
+    send(ctx.res, 200, problemList(paged(ctx, rows, (p) => `${p.code} ${p.title}`)));
+  }));
+  router.get('/admin/contests', gate((ctx) => {
+    send(ctx.res, 200, contestList(paged(ctx, ctx.db.prepare('SELECT * FROM contests ORDER BY start_at DESC, id DESC').all(), (c) => c.name)));
+  }));
+  const users = (ctx, status = 200, err) => {
+    const d = paged(ctx, ctx.db.prepare('SELECT id,username,name,setter FROM users ORDER BY id DESC').all(), (u) => `${u.username} ${u.name}`);
+    send(ctx.res, status, userList({ ...d, err: err ?? d.err }));
   };
-  router.get('/admin', gate((ctx) => home(ctx)));
+  router.get('/admin/users', gate((ctx) => users(ctx)));
+
+  router.get('/admin/submissions', gate((ctx) => {
+    const { db, query } = ctx, { f, where, args } = subFilter(query);
+    const count = (extra) => db.prepare(`SELECT COUNT(*) n FROM submissions s WHERE ${extra}${where}`).get(...args).n;
+    const total = count(''), pages = Math.max(1, Math.ceil(total / PER_PAGE)), page = Math.min(pages, pageNo(query));
+    const rows = db.prepare(`SELECT s.id, s.contest_id, s.lang, s.status, s.verdict, s.score, s.created_at, u.username, u.name, p.code, p.groups, c.name contest
+      FROM submissions s JOIN users u ON u.id=s.user_id JOIN problems p ON p.id=s.problem_id LEFT JOIN contests c ON c.id=s.contest_id
+      WHERE ${where} ORDER BY s.id DESC LIMIT ? OFFSET ?`).all(...args, PER_PAGE, (page - 1) * PER_PAGE);
+    send(ctx.res, 200, submissionAdmin({ user: ctx.user, rows, page, pages, total, done: count("s.status='done' AND "), f, subQuery, now: ctx.now,
+      contests: db.prepare('SELECT id, name FROM contests ORDER BY start_at DESC, id DESC').all(), msg: query.get('msg'), err: query.get('err') }));
+  }));
+  // Back to the list the action was taken from (filters and page rebuilt from the action URL, never a raw redirect).
+  const back = (ctx, msg, bad) => {
+    const qs = subQuery({ ...subFilter(ctx.query).f, page: pageNo(ctx.query) > 1 ? String(pageNo(ctx.query)) : '' });
+    to(ctx, `/admin/submissions${qs ? `?${qs}` : ''}`, msg, bad ? 'err' : 'msg');
+  };
+  router.post('/admin/submissions/rejudge', gate((ctx) => {
+    const { where, args } = subFilter(ctx.query);
+    back(ctx, `Đã đưa ${requeue(ctx.db, `id IN (SELECT s.id FROM submissions s WHERE ${where})`, ...args).changes} bài nộp vào hàng chấm lại`);
+  }));
+  const subAction = (fn) => gate((ctx) => {
+    const s = /^\d+$/.test(ctx.params.id) ? ctx.db.prepare('SELECT id, status, contest_id FROM submissions WHERE id=?').get(ctx.params.id) : null;
+    return s ? fn(ctx, s) : notFound(ctx.res, ctx.user);
+  });
+  router.post('/admin/submissions/:id/rejudge', subAction((ctx, s) => {
+    if (s.status !== 'done') return back(ctx, `Bài nộp #${s.id} đang chờ hoặc đang chấm, chưa chấm lại được.`, true);
+    requeue(ctx.db, 'id=?', s.id);
+    back(ctx, `Đã đưa bài nộp #${s.id} vào hàng chấm lại`);
+  }));
+  // The worker writes a judging row by id until it finishes; deleting it then could let a new submission reuse that id.
+  router.post('/admin/submissions/:id/delete', subAction((ctx, s) => {
+    if (s.status === 'judging') return back(ctx, `Bài nộp #${s.id} đang được chấm. Hãy xoá sau khi chấm xong.`, true);
+    ctx.db.prepare('DELETE FROM submissions WHERE id=?').run(s.id);
+    back(ctx, `Đã xoá bài nộp #${s.id}`);
+  }));
+  router.post('/admin/submissions/:id/uncontest', subAction((ctx, s) => {
+    if (!s.contest_id) return back(ctx, `Bài nộp #${s.id} không thuộc contest nào.`, true);
+    ctx.db.prepare('UPDATE submissions SET contest_id=NULL WHERE id=?').run(s.id);
+    back(ctx, `Đã bỏ bài nộp #${s.id} khỏi contest: giờ nó là bài luyện tập và không còn tính trên bảng điểm`);
+  }));
 
   const showProblem = (ctx, p, status = 200, v, err) => {
     const groups = p ? JSON.parse(p.groups) : [];
@@ -195,7 +270,8 @@ export function register(router) {
 
   router.post('/admin/preview', gate(async (ctx) => send(ctx.res, 200, renderMarkdown((await formOf(ctx)).text ?? ''))));
 
-  const showContest = (ctx, c, status, v, err) => send(ctx.res, status, contestForm({ user: ctx.user, contest: c, v, err }));
+  const showContest = (ctx, c, status, v, err) => send(ctx.res, status, contestForm({ user: ctx.user, contest: c, v, err,
+    problems: ctx.db.prepare('SELECT code, title, groups FROM problems ORDER BY code').all().map((p) => ({ code: p.code, title: p.title, pts: maxPoints(p.groups) })) }));
   router.get('/admin/contests/new', gate((ctx) => showContest(ctx, null, 200, { format: 'icpc', duration: '120' })));
   router.get('/admin/contests/:id', gate((ctx) => {
     const c = ctx.db.prepare('SELECT * FROM contests WHERE id=?').get(ctx.params.id);
@@ -210,7 +286,7 @@ export function register(router) {
       const r = readContest(ctx.db, await formOf(ctx));
       if (r.err) return showContest(ctx, c, 400, r.v, r.err);
       saveContest(ctx.db, c?.id, r, ctx.now);
-      to(ctx, '/admin', c ? 'Đã lưu contest' : 'Đã tạo contest');
+      to(ctx, '/admin/contests', c ? 'Đã lưu contest' : 'Đã tạo contest');
     }));
   }
 
@@ -218,9 +294,9 @@ export function register(router) {
     const u = ctx.db.prepare('SELECT id FROM users WHERE username=?').get(ctx.params.username);
     if (!u) return notFound(ctx.res, ctx.user);
     const { password = '' } = await formOf(ctx);
-    if (password.length < 6) return home(ctx, 400, 'Mật khẩu phải có ít nhất 6 ký tự');
+    if (password.length < 6) return users(ctx, 400, 'Mật khẩu phải có ít nhất 6 ký tự');
     ctx.db.prepare('UPDATE users SET pass=? WHERE id=?').run(hashPassword(password), u.id);
     ctx.db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
-    to(ctx, '/admin', `Đã đặt lại mật khẩu cho ${ctx.params.username}`);
+    to(ctx, '/admin/users', `Đã đặt lại mật khẩu cho ${ctx.params.username}`);
   }));
 }

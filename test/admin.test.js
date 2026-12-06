@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startTestServer, makeZip } from './helpers.js';
+import { contestBoard } from '../src/scoring.js';
 
 const ok = { checker: Buffer.from('BIN').toString('base64') };
 const fake = (lines) => async function* () { yield* lines; };
@@ -199,7 +200,7 @@ test('password reset lets the user log in with the new password', async () => {
     assert.equal((await login('newpass1')).status, 303);
     assert.equal((await login('secret1')).status, 200);
     assert.equal((await t.post('/admin/users/ghost/password', { password: 'newpass1' })).status, 404);
-    assert.match(await (await t.req('/admin?q=hs')).text(), /hs1/);
+    assert.match(await (await t.req('/admin/users?q=hs')).text(), /hs1/);
   } finally { await t.close(); }
 });
 
@@ -258,5 +259,164 @@ test('preview renders markdown', async () => {
   try {
     const r = await t.post('/admin/preview', { text: '**đậm** <i>' });
     assert.match(await r.text(), /<strong>đậm<\/strong> &lt;i&gt;/);
+  } finally { await t.close(); }
+});
+
+// A problem worth 100, a running contest with alice and bob, and finished submissions.
+async function withSubs() {
+  const t = await setup();
+  const { db } = t;
+  const G = JSON.stringify([{ dir: 'sub1', label: 'Subtask 1', points: 100, note: '', tests: 1, sample: false }]);
+  const prob = (code, title = `Bài ${code}`) => Number(db.prepare('INSERT INTO problems(code,title,public,groups,created_at) VALUES(?,?,1,?,0)').run(code, title, G).lastInsertRowid);
+  const uid = (name) => Number(db.prepare('SELECT id FROM users WHERE username=?').get(name).id);
+  const alice = t.signup('alice'), bob = t.signup('bob');
+  const A = prob('AAA'), B = prob('BBB');
+  const cid = Number(db.prepare("INSERT INTO contests(name,format,start_at,end_at,created_at) VALUES('Vòng 1','ioi',0,?,0)").run(Date.now() + 3600000).lastInsertRowid);
+  db.prepare('INSERT INTO contest_problems(contest_id,problem_id,position) VALUES(?,?,0),(?,?,1)').run(cid, A, cid, B);
+  db.prepare('INSERT INTO participants(contest_id,user_id,joined_at) VALUES(?,?,0),(?,?,0)').run(cid, uid('alice'), cid, uid('bob'));
+  const sub = (user, problem, o = {}) => Number(db.prepare(`INSERT INTO submissions(user_id,problem_id,contest_id,lang,source,status,verdict,score,results,created_at)
+    VALUES(?,?,?,'py3','x',?,?,?,?,0)`).run(uid(user), problem, o.contest ?? null, o.status ?? 'done', o.verdict ?? 'AC', o.score ?? 100, o.results ?? '[{"g":0,"t":1,"v":"AC"}]').lastInsertRowid);
+  const row = (id) => db.prepare('SELECT * FROM submissions WHERE id=?').get(id);
+  const board = () => Object.fromEntries(contestBoard(db, db.prepare('SELECT * FROM contests WHERE id=?').get(cid), Date.now()).rows.map((r) => [r.user.username, r.total]));
+  return { ...t, alice, bob, A, B, cid, sub, row, board };
+}
+const ids = (page) => [...page.matchAll(/href="\/submissions\/(\d+)"/g)].map((m) => +m[1]);
+
+test('non-setters get 403 on every admin list and submission action', async () => {
+  const t = await withSubs();
+  try {
+    const id = t.sub('alice', t.A);
+    for (const path of ['/admin/problems', '/admin/contests', '/admin/users', '/admin/submissions']) {
+      assert.equal((await t.req(path, { as: t.alice })).status, 403, path);
+      assert.equal((await t.req(path)).status, 200, path);
+    }
+    for (const path of [`/admin/submissions/${id}/rejudge`, `/admin/submissions/${id}/delete`, `/admin/submissions/${id}/uncontest`, '/admin/submissions/rejudge']) {
+      assert.equal((await t.post(path, {}, t.alice)).status, 403, path);
+      assert.equal((await t.req(path, { method: 'POST', headers: { origin: 'http://evil.example' } })).status, 403, path);
+    }
+    assert.equal(t.row(id).status, 'done');
+  } finally { await t.close(); }
+});
+
+test('admin submissions: filters by problem, user, contest and verdict, newest first', async () => {
+  const t = await withSubs();
+  try {
+    const a1 = t.sub('alice', t.A), b1 = t.sub('bob', t.A, { verdict: 'WA', score: 0 }), a2 = t.sub('alice', t.B, { contest: t.cid }), b2 = t.sub('bob', t.B, { contest: t.cid, verdict: 'TLE', score: 0 });
+    const page = async (q) => ids(await (await t.req(`/admin/submissions${q}`)).text());
+    assert.deepEqual(await page(''), [b2, a2, b1, a1]);
+    assert.deepEqual(await page('?problem=aaa'), [b1, a1]);
+    assert.deepEqual(await page('?user=ALICE'), [a2, a1]);
+    assert.deepEqual(await page(`?contest=${t.cid}`), [b2, a2]);
+    assert.deepEqual(await page('?verdict=TLE'), [b2]);
+    assert.deepEqual(await page('?problem=BBB&user=bob'), [b2]);
+    assert.deepEqual(await page('?problem=NOPE'), []);
+    assert.deepEqual(await page('?verdict=<x>&contest=1 OR 1'), [b2, a2, b1, a1]); // bad values are ignored
+  } finally { await t.close(); }
+});
+
+test('rejudge one submission: queued, rejudge=1, results cleared; refused while not finished', async () => {
+  const t = await withSubs();
+  try {
+    const id = t.sub('alice', t.A, { verdict: 'WA', score: 0 }), other = t.sub('bob', t.A), q = t.sub('bob', t.B, { status: 'queued', verdict: null, score: null });
+    const r = await t.post(`/admin/submissions/${id}/rejudge?problem=AAA&page=2`, {});
+    assert.equal(r.status, 303);
+    assert.match(decodeURIComponent(r.headers.get('location')), /^\/admin\/submissions\?problem=AAA&page=2&msg=Đã đưa bài nộp #\d+ vào hàng chấm lại$/);
+    assert.deepEqual({ ...t.row(id), source: 0 }, { ...t.row(id), source: 0, status: 'queued', rejudge: 1, verdict: null, score: null, results: '[]' });
+    assert.equal(t.row(other).status, 'done');
+    const busy = await t.post(`/admin/submissions/${q}/rejudge`, {});
+    assert.match(decodeURIComponent(busy.headers.get('location')), /err=.*đang chờ hoặc đang chấm/);
+    assert.equal(t.row(q).rejudge, 0);
+    assert.equal((await t.post('/admin/submissions/999/rejudge', {})).status, 404);
+  } finally { await t.close(); }
+});
+
+test('delete a submission: the row and its scoreboard points are gone; a judging row is refused', async () => {
+  const t = await withSubs();
+  try {
+    const id = t.sub('alice', t.A, { contest: t.cid }), keep = t.sub('bob', t.A, { contest: t.cid });
+    assert.deepEqual(t.board(), { alice: 100, bob: 100 });
+    const page = await (await t.req('/admin/submissions')).text();
+    assert.match(page, new RegExp(`formaction="/admin/submissions/${id}/delete[^"]*" data-confirm="Xoá bài nộp #${id}`));
+    const r = await t.post(`/admin/submissions/${id}/delete`, {});
+    assert.equal(r.status, 303);
+    assert.match(decodeURIComponent(r.headers.get('location')), /msg=Đã xoá bài nộp/);
+    assert.equal(t.row(id), undefined);
+    assert.deepEqual(t.board(), { alice: 0, bob: 100 });
+    // the worker still writes to a judging row by id; deleting it could let a new submission reuse that id
+    t.db.prepare("UPDATE submissions SET status='judging' WHERE id=?").run(keep);
+    const busy = await t.post(`/admin/submissions/${keep}/delete`, {});
+    assert.match(decodeURIComponent(busy.headers.get('location')), /err=.*đang được chấm/);
+    assert.ok(t.row(keep));
+  } finally { await t.close(); }
+});
+
+test('"Bỏ khỏi contest" turns a contest submission into practice and off the scoreboard', async () => {
+  const t = await withSubs();
+  try {
+    const id = t.sub('alice', t.A, { contest: t.cid }), practice = t.sub('bob', t.A);
+    assert.deepEqual(t.board(), { alice: 100, bob: 0 });
+    const page = await (await t.req('/admin/submissions')).text();
+    assert.equal(page.match(/\/uncontest/g)?.length, 1); // only rows that belong to a contest offer it
+    const r = await t.post(`/admin/submissions/${id}/uncontest`, {});
+    assert.equal(r.status, 303);
+    assert.equal(t.row(id).contest_id, null);
+    assert.equal(t.row(id).status, 'done');
+    assert.deepEqual(t.board(), { alice: 0, bob: 0 });
+    assert.match(decodeURIComponent((await t.post(`/admin/submissions/${practice}/uncontest`, {})).headers.get('location')), /err=.*không thuộc contest/);
+  } finally { await t.close(); }
+});
+
+test('bulk rejudge by filter: the confirm shows the count, only matching finished rows are queued', async () => {
+  const t = await withSubs();
+  try {
+    const a = t.sub('alice', t.A), b = t.sub('bob', t.A, { verdict: 'WA', score: 0 }), c = t.sub('bob', t.B), d = t.sub('alice', t.A, { status: 'queued', verdict: null, score: null });
+    const page = await (await t.req('/admin/submissions?problem=AAA')).text();
+    assert.match(page, /action="\/admin\/submissions\/rejudge\?problem=AAA" data-confirm="Chấm lại 2 bài nộp/);
+    const r = await t.post('/admin/submissions/rejudge?problem=AAA', {});
+    assert.match(decodeURIComponent(r.headers.get('location')), /^\/admin\/submissions\?problem=AAA&msg=Đã đưa 2 bài nộp vào hàng chấm lại$/);
+    assert.deepEqual([a, b, c, d].map((id) => [t.row(id).status, t.row(id).rejudge]), [['queued', 1], ['queued', 1], ['done', 0], ['queued', 0]]);
+  } finally { await t.close(); }
+});
+
+test('admin lists: search ignores case and diacritics; 50 per page, newest first', async () => {
+  const t = await setup();
+  try {
+    const ins = t.db.prepare('INSERT INTO problems(code,title,created_at) VALUES(?,?,0)');
+    for (let i = 1; i <= 51; i++) ins.run(`P${String(i).padStart(2, '0')}`, i === 7 ? 'Cặp Đôi <b>' : `Bài ${i}`);
+    const codes = (page) => [...page.matchAll(/<td class="pcode"><a href="\/admin\/problems\/(\w+)"/g)].map((m) => m[1]);
+    const p1 = await (await t.req('/admin/problems')).text();
+    assert.equal(codes(p1).length, 50);
+    assert.equal(codes(p1)[0], 'P51');
+    assert.match(p1, /href="\/admin\/problems\?page=2"/);
+    assert.deepEqual(codes(await (await t.req('/admin/problems?page=2')).text()), ['P01']);
+    const found = await (await t.req('/admin/problems?q=cap%20doi')).text();
+    assert.deepEqual(codes(found), ['P07']);
+    assert.match(found, /Cặp Đôi &lt;b&gt;/);
+    assert.match(found, /value="cap doi"/);
+    assert.deepEqual(codes(await (await t.req('/admin/problems?q=p51')).text()), ['P51']);
+    t.signup('nguyen_van_a');
+    t.db.prepare("UPDATE users SET name='Nguyễn Văn A' WHERE username='nguyen_van_a'").run();
+    assert.match(await (await t.req('/admin/users?q=van%20a')).text(), /nguyen_van_a/);
+    t.db.prepare("INSERT INTO contests(name,format,start_at,end_at,created_at) VALUES('Vòng loại','icpc',0,1,0)").run();
+    assert.match(await (await t.req('/admin/contests?q=vong')).text(), /Vòng loại/);
+    assert.doesNotMatch(await (await t.req('/admin/contests?q=chung')).text(), /Vòng loại/);
+    const home = await (await t.req('/admin')).text();
+    assert.match(home, /href="\/admin\/submissions"/);
+    assert.match(home, /51/);
+  } finally { await t.close(); }
+});
+
+test('contest form: the problem picker gets every problem, the textarea keeps the chosen order', async () => {
+  const t = await withSubs();
+  try {
+    const page = await (await t.req(`/admin/contests/${t.cid}`)).text();
+    assert.match(page, /<textarea[^>]*name="problems"[^>]*>AAA\nBBB<\/textarea>/);
+    const data = JSON.parse(page.match(/data-picker="([^"]*)"/)[1].replaceAll('&quot;', '"').replaceAll('&amp;', '&'));
+    assert.deepEqual(data.map((p) => [p.code, p.pts]), [['AAA', 100], ['BBB', 100]]);
+    assert.match(page, /src="\/public\/js\/admin.js"/);
+    const r = await t.post(`/admin/contests/${t.cid}`, { name: 'Vòng 1', format: 'ioi', start: '2026-12-05T08:00', duration: '60', problems: 'BBB\nAAA' });
+    assert.equal(r.status, 303);
+    assert.equal(r.headers.get('location'), '/admin/contests?msg=' + encodeURIComponent('Đã lưu contest'));
+    assert.match(await (await t.req(`/admin/contests/${t.cid}`)).text(), />BBB\nAAA<\/textarea>/);
   } finally { await t.close(); }
 });

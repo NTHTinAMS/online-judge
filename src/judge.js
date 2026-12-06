@@ -12,8 +12,10 @@ export const io = { spawn, execFile };
 export const nextQueued = (db) => db.prepare("SELECT * FROM submissions WHERE status='queued' ORDER BY rejudge, id LIMIT 1").get() ?? null;
 export const requeueStuck = (db) => db.exec("UPDATE submissions SET status='queued' WHERE status='judging'");
 export const hasPending = (db, userId) => !!db.prepare("SELECT 1 FROM submissions WHERE user_id=? AND rejudge=0 AND status IN ('queued','judging')").get(userId);
-export const enqueueRejudge = (db, problemId) => db.prepare(
-  "UPDATE submissions SET status='queued', rejudge=1, verdict=NULL, score=NULL, time_ms=NULL, memory_kb=NULL, results='[]', compile_log=NULL WHERE problem_id=? AND status='done'").run(problemId);
+// where: SQL over submissions. Only finished rows: a queued or judging row belongs to the worker.
+export const requeue = (db, where, ...args) => db.prepare(
+  `UPDATE submissions SET status='queued', rejudge=1, verdict=NULL, score=NULL, time_ms=NULL, memory_kb=NULL, results='[]', compile_log=NULL WHERE status='done' AND (${where})`).run(...args);
+export const enqueueRejudge = (db, problemId) => requeue(db, 'problem_id=?', problemId);
 
 // A restart mid-judge leaves the old container running (on Windows killing node does not stop it). Never rejects.
 // By name, not image: after a rebuild the old container no longer matches ancestor=cham-judge.
