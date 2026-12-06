@@ -82,10 +82,12 @@ if (ta) {
   box.className = 'picker';
   box.innerHTML = `<div class="pick-search">${svg('search')}<input class="input" id="pick-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-list" autocomplete="off" spellcheck="false" placeholder="Gõ mã hoặc tên bài rồi nhấn Enter">
     <ul class="pick-list" id="pick-list" role="listbox" aria-label="Bài tập gợi ý" hidden></ul></div>
+    <p class="field-err" id="pick-err" hidden>${svg('alert')}<span></span></p>
     <ol class="pick-rows" aria-label="Các bài trong contest"></ol><p class="pick-empty hint">Chưa có bài nào.</p><p class="sr" role="status" id="pick-say"></p>`;
   ta.after(box);
   ta.hidden = true;
   const q = box.querySelector('#pick-q'), list = box.querySelector('#pick-list'), rows = box.querySelector('.pick-rows'), say = (t) => { box.querySelector('#pick-say').textContent = t; };
+  const err = box.querySelector('#pick-err'), refuse = (t) => { err.lastChild.textContent = t; err.hidden = false; say(t); }; // visible copy; the status line still announces it
   for (const a of ['aria-describedby', 'aria-invalid']) if (ta.hasAttribute(a)) q.setAttribute(a, ta.getAttribute(a));
   document.querySelector(`label[for="${ta.id}"]`).htmlFor = q.id;
   const hint = document.getElementById(`hint-${ta.name}`);
@@ -140,8 +142,9 @@ if (ta) {
   const add = (i) => {
     const p = matches[i];
     if (!p) return;
-    if (!p.pts) return say(`Bài ${p.code} chưa có điểm: hãy tải bộ test và đặt điểm trước.`);
-    if (codes.length >= 26) return say('Một contest có tối đa 26 bài (A–Z).');
+    if (!p.pts) return refuse(`Bài ${p.code} chưa có điểm: hãy tải bộ test và đặt điểm trước.`);
+    if (codes.length >= 26) return refuse('Một contest có tối đa 26 bài (A–Z).');
+    err.hidden = true;
     codes.push(p.code);
     q.value = '';
     close();

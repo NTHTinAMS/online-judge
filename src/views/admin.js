@@ -92,7 +92,7 @@ export function submissionAdmin({ user, rows, page, pages, total, done, f, subQu
     <td class="meta wide">${langLabel(s.lang)}</td><td>${verdictChip(s)}</td>
     <td class="num">${s.status === 'done' ? html`${s.score ?? 0}<span class="meta"> / ${maxPoints(s.groups)}</span>` : '—'}</td>
     <td><form class="row-actions" method="post" action="${act(s.id, 'rejudge')}">
-      ${s.status === 'done' ? html`<button class="btn btn-sec btn-sm" formaction="${act(s.id, 'rejudge')}">Chấm lại</button>` : ''}
+      ${s.status === 'done' ? html`<button class="btn btn-sec btn-sm" formaction="${act(s.id, 'rejudge')}" data-confirm="Chấm lại bài nộp #${s.id} của ${s.username}? Kết quả cũ sẽ bị thay.">Chấm lại</button>` : ''}
       ${s.contest_id ? html`<button class="btn btn-sec btn-sm" formaction="${act(s.id, 'uncontest')}" data-confirm="Bỏ bài nộp #${s.id} khỏi contest ${s.contest}? Nó thành bài luyện tập và không còn tính trên bảng điểm.">Bỏ khỏi contest</button>` : ''}
       ${s.status !== 'judging' ? html`<button class="btn btn-sec btn-sm" formaction="${act(s.id, 'delete')}" data-confirm="Xoá bài nộp #${s.id} của ${s.username}? Không khôi phục được.">Xoá</button>` : ''}
     </form></td></tr>`)}
@@ -104,7 +104,7 @@ export function submissionAdmin({ user, rows, page, pages, total, done, f, subQu
 // one markdown editor; "Xem trước" swaps the textarea for the rendered statement in place
 const editor = (v) => (id, aria) => html`<div class="md-box"><button class="btn btn-sec btn-sm" type="button" data-preview="${id}" aria-pressed="false" aria-controls="${id}">Xem trước</button>
   <textarea class="input mono" id="${id}" name="legend" rows="22" spellcheck="false"${aria}>${v.legend ?? ''}</textarea><div class="preview prose" hidden></div></div>`;
-const MD_HINT = html`Markdown: <span class="mono">## Tiêu đề</span>, <span class="mono">**đậm**</span>, <span class="mono">\`code\`</span>, khối <span class="mono">\`\`\`</span> cho dữ liệu mẫu, <span class="mono">$công thức$</span>, ảnh <span class="mono">![](/files/…)</span>, liên kết <span class="mono">[chữ](https://…)</span>.`;
+const MD_HINT = html`Markdown: <span class="mono">## Tiêu đề</span>, <span class="mono">**đậm**</span>, <span class="mono">\`code\`</span>, khối <span class="mono">\`\`\`</span> cho code hoặc văn bản giữ nguyên (phần Ví dụ tự lấy từ thư mục <span class="mono">sample/</span> trong zip), <span class="mono">$công thức$</span>, ảnh <span class="mono">![](/files/…)</span>, liên kết <span class="mono">[chữ](https://…)</span>.`;
 
 const groupRows = (groups, v) => groups.map((g, i) => html`<tr><td class="mono">${g.dir}</td><td>${g.label}</td><td class="num">${g.tests}</td>
   <td>${g.sample ? html`<span class="meta">Không tính điểm</span>` : html`<input class="input pts" form="problem-form" name="gp_${i}" type="number" min="0" max="1000" step="1" value="${v[`gp_${i}`] ?? g.points}" aria-label="Điểm của ${g.label}">`}</td>

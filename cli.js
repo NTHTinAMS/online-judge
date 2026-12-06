@@ -22,12 +22,18 @@ if (cmd === 'demo') {
   const parsed = parseTestZip(readZip(readFileSync(join(dir, 'tests.zip'))));
   if (parsed.error) { console.error(parsed.error); process.exit(1); }
   const points = { sub1: 40, sub2: 60 };
-  const groups = parsed.groups.map((g) => ({ ...g, points: points[g.dir] ?? 0 }));
+  const notes = { sub1: '$n \\le 10^3$ và $a_i \\ge 0$' }; // an empty note renders as "Không có ràng buộc gì thêm."
+  const groups = parsed.groups.map((g) => ({ ...g, points: points[g.dir] ?? 0, note: notes[g.dir] ?? '' }));
   const id = Number(db.prepare('INSERT INTO problems(code,title,legend,time_ms,memory_mb,public,groups,created_at) VALUES(?,?,?,?,?,?,?,?)')
     .run('CAPDOI', 'Cặp đôi tiết kiệm', readFileSync(join(dir, 'statement.md'), 'utf8'), 1000, 256, 1, JSON.stringify(groups), Date.now()).lastInsertRowid);
   const pdir = join(process.env.CHAM_DATA ?? join(root, 'data'), 'problems', String(id));
-  mkdirSync(pdir, { recursive: true });
-  replaceTests(pdir, parsed.files);
+  try {
+    mkdirSync(pdir, { recursive: true });
+    replaceTests(pdir, parsed.files);
+  } catch (e) {
+    db.prepare('DELETE FROM problems WHERE id=?').run(id); // no half-seeded problem: a re-run must start clean
+    throw e;
+  }
   console.log('Đã nạp bài "Cặp đôi tiết kiệm" (CAPDOI, 100 điểm). Mở /problems/CAPDOI để thử nộp bài.');
 } else {
   const { changes } = db.prepare('UPDATE users SET setter = 1 WHERE username = ?').run(username.toLowerCase());

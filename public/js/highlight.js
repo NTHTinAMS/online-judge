@@ -4,12 +4,12 @@ const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>
 const words = (s) => new Set(s.split(' '));
 const LANG = {
   cpp: {
-    re: /(?<cm>\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|(?<str>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|(?<=#\s*include\s*)<[^>\n]*>)|(?<pp>#\s*\w+)|(?<num>\b\d[\w.]*)|(?<id>[A-Za-z_]\w*)/g,
+    re: /(?<cm>\/\/.*|\/\*[\s\S]*?(?:\*\/|$))|(?<str>"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<=#\s*include\s*)<[^>\n]*>)|(?<pp>#\s*\w+)|(?<num>\b\d[\w.]*)|(?<id>[A-Za-z_]\w*)/g,
     kw: words('alignas auto break case catch class const constexpr continue default delete do else enum explicit extern false for friend goto if inline namespace new noexcept nullptr operator private protected public return sizeof static struct switch template this throw true try typedef typename union using virtual while'),
     ty: words('int long short char bool float double void unsigned signed size_t string vector map set pair'),
   },
   py: {
-    re: /(?<cm>#.*)|(?<str>"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<num>\b\d[\w.]*)|(?<id>[A-Za-z_]\w*)/g,
+    re: /(?<cm>#.*)|(?<str>"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(?<num>\b\d[\w.]*)|(?<id>[A-Za-z_]\w*)/g,
     kw: words('and as assert async await break class continue def del elif else except finally for from global if import in is lambda None nonlocal not or pass raise return True False try while with yield'),
     ty: words('int str float bool list dict set tuple bytes object'),
   },

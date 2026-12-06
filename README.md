@@ -77,7 +77,7 @@ Khi server khởi động lại, các bài đang chấm dở được tự độ
 
 - **Sao lưu:** tắt server rồi sao chép cả thư mục `data/`.
 - **Xoá sạch làm lại từ đầu:** tắt server, xoá thư mục `data/`, chạy lại `npm start` (phải đăng ký và cấp quyền giáo viên lại).
-- Đổi vị trí: đặt biến môi trường `CHAM_DB` (file .db) và `CHAM_DATA` (thư mục dữ liệu) trước khi chạy. Đổi cổng: `PORT`.
+- Đổi vị trí: đặt biến môi trường `CHAM_DB` (file .db) và `CHAM_DATA` (thư mục dữ liệu) trước khi chạy; nếu đặt, hãy đặt cùng giá trị ở terminal thứ hai trước khi chạy `node cli.js setter` / `node cli.js demo`. Đổi cổng: `PORT`.
 
   ```powershell
   $env:PORT = "8080"; npm start
@@ -93,7 +93,7 @@ Server nghe trên mọi địa chỉ của máy. Học sinh cùng mạng LAN m�
 - File zip test tối đa 256 MB sau giải nén; ảnh đề bài tối đa 5 MB. Zip lớn tải qua mạng chậm có thể bị ngắt sau 5 phút — nên tải lên ngay trên máy chạy server.
 - Zip test: mỗi thư mục là một nhóm test (`sample*` là ví dụ, `sub1`, `sub2`… là subtask, số trong tên thư mục là số subtask), bên trong là cặp `N.in` / `N.out`; `checker.cpp` (testlib) ở gốc nếu cần checker. Thư mục rỗng bị bỏ qua và có cảnh báo.
 - Chấm lần lượt từng bài một; mỗi bài mất khoảng 1–3 giây, nên 40 bài nộp cùng lúc sẽ xếp hàng vài phút.
-- Nếu Docker Desktop tắt trong lúc có người nộp, bài đó nhận "Lỗi hệ thống" — bật Docker rồi vào **Quản trị → Bài nộp** chấm lại.
+- Nếu Docker Desktop tắt, mọi bài nộp trong lúc đó đều nhận "Lỗi hệ thống" — bật Docker rồi vào **Quản trị → Bài nộp**, lọc Kết quả = Lỗi hệ thống và bấm **Chấm lại tất cả theo bộ lọc**.
 - Mỗi lần khởi động, server xoá mọi container Docker tên `cham-*`: đừng chạy hai server Chấm trên cùng một máy.
 
 ## Cho người phát triển

@@ -12,37 +12,4 @@ Dòng thứ hai gồm $n$ số nguyên $a_1, \dots, a_n$ ($|a_i| \le 10^9$).
 
 In ra một số nguyên duy nhất là số cặp tiết kiệm. Lưu ý kết quả có thể vượt quá $2^{31}$.
 
-## Ví dụ
-
-Input 1:
-
-```
-5 6
-1 5 2 4 3
-```
-
-Output 1:
-
-```
-6
-```
-
-Input 2:
-
-```
-3 0
--1 1 2
-```
-
-Output 2:
-
-```
-1
-```
-
 Ở ví dụ 1, các cặp tiết kiệm là $(1, 2)$, $(1, 3)$, $(1, 4)$, $(1, 5)$, $(3, 4)$ và $(3, 5)$.
-
-## Subtask
-
-- **Subtask 1** (40 điểm): $n \le 10^3$ và $a_i \ge 0$.
-- **Subtask 2** (60 điểm): không có ràng buộc gì thêm.

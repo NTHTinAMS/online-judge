@@ -186,6 +186,7 @@ input[type=file]:hover::file-selector-button { border-color: var(--ink-4); }
 .hint { font-size: 12.5px; color: var(--ink-3); }
 .field-err { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--scarlet); }
 .field-err svg.i { margin-top: 2px; }
+.field-err[hidden] { display: none; }
 .form { display: grid; gap: 16px; max-width: 640px; }
 .form-actions { display: flex; gap: 8px; align-items: center; }
 .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }

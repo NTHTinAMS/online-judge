@@ -27,7 +27,7 @@ A class-sized judge, not a community portal: it keeps DMOJ's core loop (statemen
 
 - Practice: students browse the problem list, open a problem, submit, read per-test results, resubmit.
 - Contests: ICPC or IOI format, optional invite code, a countdown on every contest page, scoreboard; other people's submissions are hidden until the contest ends.
-- Submissions list: everyone's results are visible (verdict, time, language); code is visible only to its author.
+- Submissions list: everyone's results are visible (verdict, time, language); code is visible only to its author and to teachers (setters).
 - Accounts: students self-register; setters hold a setter role.
 
 ## Capabilities and Constraints
@@ -54,7 +54,7 @@ No real problems, users or test data yet. Mockups use one realistic sample probl
 1. The loop is the product: read, submit, understand the verdict. Everything else is secondary.
 2. Never make the student lose context: statement, code and result stay together.
 3. Explain failures precisely: which subtask, which test, what time and memory, and the diff when the test is public.
-4. Fair by default: hidden tests stay hidden, others' code stays private, contest submissions stay hidden until the end.
+4. Fair by default: hidden tests stay hidden, others' code stays private (students never see it; teachers do), contest submissions stay hidden until the end.
 5. Small and calm: a class tool, not a social network.
 
 ## Accessibility & Inclusion

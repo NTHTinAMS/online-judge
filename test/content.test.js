@@ -178,3 +178,13 @@ test('firstDiffLine', () => {
   assert.equal(firstDiffLine('a  \n\n', 'a'), -1);
   assert.equal(firstDiffLine('a', 'a\nb'), 2);
 });
+
+test('highlighter: unterminated string literals are linear, not quadratic', () => {
+  for (const lang of ['cpp20', 'py3'])
+    for (const q of ['"', "'"]) {
+      const src = (q + '\\').repeat(32768);
+      const t = performance.now();
+      highlightHtml(src, lang);
+      assert.ok(performance.now() - t < 200, `${lang} ${q}`);
+    }
+});

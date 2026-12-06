@@ -54,6 +54,7 @@ test('submission page: author sees escaped source, others see the verdict only',
     assert.doesNotMatch(other.text, /SECRETSRC/);
     assert.match(other.text, /Mã nguồn chỉ hiển thị với người nộp và giáo viên/);
     assert.doesNotMatch(await (await t.req(`/submissions/${id}`)).text(), /SECRETSRC/);
+    assert.doesNotMatch((await t.page(`/submissions/${id}/body`, t.bob)).text, /SECRETSRC/);
     const teacher = (await t.page(`/submissions/${id}`, t.teacher)).text; // setters review every student's code
     assert.match(teacher, /SECRETSRC/);
     assert.match(teacher, /&lt;\/pre&gt;&lt;script&gt;bad\(\)/);

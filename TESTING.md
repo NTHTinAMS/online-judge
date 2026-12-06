@@ -62,7 +62,7 @@ Cấp quyền giáo viên: `node cli.js setter thay`, tải lại → thấy **Q
 |---|---|
 | Học sinh mở `/admin` | Trang 403 |
 | **Quản trị** | Trang tổng quan + các tab Bài tập · Contest · Người dùng · Bài nộp |
-| **Bài tập → Tạo bài**, mã `ab` | Lỗi mã bài, các ô giữ nguyên |
+| **Bài tập → Bài tập mới**, mã `ab` | Lỗi mã bài, các ô giữ nguyên |
 | Tạo bài mã `TEST1` | Có **một** ô đề bài; nút **Xem trước** hiện đề đã định dạng (thử `## Tiêu đề`, ```` ``` ```` khối code, `$a_i$`) |
 | Tải zip test có thư mục `sub2/` rỗng (như `tests_subtasks-v2.zip`) | Nhóm hiện "Subtask 1", "Subtask 3" và cảnh báo `sub2` trống |
 | Zip số test bắt đầu từ 0 hoặc nhảy số | Vẫn nhận, test được đánh lại 1..n |
@@ -77,7 +77,7 @@ Cấp quyền giáo viên: `node cli.js setter thay`, tải lại → thấy **Q
 
 ## 5. Contest
 
-1. **Quản trị → Contest → Tạo**: tên, ICPC, bắt đầu sau 2 phút, thời lượng 30 phút, mã mời `abc`. Ở ô chọn bài, gõ `cap` → gợi ý CAPDOI → Enter; thêm một bài nữa, dùng ↑/↓ đổi thứ tự.
+1. **Quản trị → Contest → Contest mới**: tên, ICPC, bắt đầu sau 2 phút, thời lượng 30 phút, mã mời `abc`. Ở ô chọn bài, gõ `cap` → gợi ý CAPDOI → Enter; thêm một bài nữa, dùng ↑/↓ đổi thứ tự.
 
 | Bước | Mong đợi |
 |---|---|
@@ -96,7 +96,7 @@ Cấp quyền giáo viên: `node cli.js setter thay`, tải lại → thấy **Q
 
 | Bước | Mong đợi |
 |---|---|
-| Tắt Docker Desktop, nộp bài | Bài nhận "Lỗi hệ thống"; bật Docker, chấm lại trong Quản trị → kết quả đúng |
+| Tắt Docker Desktop, nộp bài | Mọi bài nộp lúc đó nhận "Lỗi hệ thống"; bật Docker, vào Quản trị → Bài nộp, lọc Kết quả = Lỗi hệ thống, **Chấm lại tất cả theo bộ lọc** → kết quả đúng |
 | Tắt server (Ctrl+C) khi đang chấm, chạy lại | Bài đang chấm được chấm lại từ đầu |
 | Nộp code > 64 KB | Báo lỗi kích thước |
 | Code in ra nội dung `/secret/tests/...` | Không bao giờ được Chấp nhận |

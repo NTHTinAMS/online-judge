@@ -5,6 +5,7 @@ import { mkdtempSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { startTestServer } from './helpers.js';
 
 test('cli demo seeds CAPDOI once', () => {
   const dir = mkdtempSync(join(tmpdir(), 'cham-demo-'));
@@ -27,4 +28,13 @@ test('cli demo seeds CAPDOI once', () => {
     assert.ok(existsSync(join(base, 'sub2', '12.out')));
     db.close();
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('demo problem page has each generated heading exactly once', async () => {
+  const s = await startTestServer();
+  try {
+    execFileSync('node', ['cli.js', 'demo'], { env: { ...process.env, CHAM_DB: join(s.dataDir, 'cham.db'), CHAM_DATA: s.dataDir } });
+    const text = await (await fetch(`${s.url}/problems/CAPDOI`)).text();
+    for (const h of ['Ví dụ', 'Subtask']) assert.equal([...text.matchAll(new RegExp(`<h[1-6][^>]*>\\s*${h}\\s*</h[1-6]>`, 'g'))].length, 1, h);
+  } finally { await s.close(); }
 });
