@@ -790,6 +790,9 @@ fieldset.field { border: 0; min-width: 0; }
 .admin-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 16px; }
 .admin-filter .field { width: 190px; }
 .admin-filter .form-actions { height: 36px; gap: 14px; }
+.page-wide { max-width: 1440px; }
+.asubs td { white-space: nowrap; }
+.asubs .cname a { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .row-actions { display: flex; gap: 6px; }
 .row-actions .btn { white-space: nowrap; }
 .btn-icon.btn-sm { width: 30px; padding: 0; }
@@ -816,4 +819,5 @@ fieldset.field { border: 0; min-width: 0; }
 @media (max-width: 760px) {
   .grid-2 { grid-template-columns: 1fr; }
   .inline-form { flex-wrap: wrap; }
+  .admin-filter .field { width: calc(50% - 6px); }
 }

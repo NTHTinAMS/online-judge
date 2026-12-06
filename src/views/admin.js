@@ -22,7 +22,7 @@ const text = (name, v, attrs = '') => (id, aria) => html`<input class="input" id
 const TABS = [['problems', 'Bài tập'], ['contests', 'Contest'], ['users', 'Người dùng'], ['submissions', 'Bài nộp']];
 const NEW = html`<a class="btn btn-sec" href="/admin/contests/new">Contest mới</a><a class="btn btn-pri" href="/admin/problems/new">Bài tập mới</a>`;
 // Every admin list page: section tabs, head, flash, body. cur: a TABS key or null (dashboard).
-const shell = ({ user, cur, title, lead, actions = '', msg, err, body }) => wrap(user, title, html`<div class="page">
+const shell = ({ user, cur, title, lead, actions = '', msg, err, body, cls = '' }) => wrap(user, title, html`<div class="page${cls}">
   <nav class="tabs admin-tabs" aria-label="Mục quản trị">${TABS.map(([k, label]) => html`<a href="/admin/${k}"${k === cur ? raw(' aria-current="page"') : ''}>${label}</a>`)}</nav>
   <div class="page-head"><div><h1>${title}</h1><p>${lead}</p></div>${actions ? html`<div class="actions">${actions}</div>` : ''}</div>
   ${flash(msg)}${flash(err, true)}
@@ -76,7 +76,7 @@ export function submissionAdmin({ user, rows, page, pages, total, done, f, subQu
   const act = (id, a) => `/admin/submissions/${id}/${a}${here ? `?${here}` : ''}`;
   const bulk = html`<form method="post" action="/admin/submissions/rejudge${qs ? `?${qs}` : ''}" data-confirm="Chấm lại ${done} bài nộp đã chấm${filtered ? ' khớp bộ lọc' : ''}? Kết quả cũ bị xoá; bài nộp mới của học sinh vẫn được chấm trước.">
     <button class="btn btn-sec"${done ? '' : raw(' disabled')}>${icon('redo')}Chấm lại tất cả theo bộ lọc (${done})</button></form>`;
-  return shell({ user, cur: 'submissions', title: 'Bài nộp', msg, err, actions: bulk,
+  return shell({ user, cur: 'submissions', title: 'Bài nộp', msg, err, actions: bulk, cls: ' page-wide',
     lead: `${total} bài nộp${filtered ? ' khớp bộ lọc' : ''}, mới nhất trước.`, body: html`<form class="admin-filter" method="get" action="/admin/submissions" aria-label="Lọc bài nộp">
     <div class="field"><label for="sf-problem">Mã bài</label><input class="input" id="sf-problem" name="problem" value="${f.problem}" autocomplete="off" spellcheck="false"></div>
     <div class="field"><label for="sf-user">Tên đăng nhập</label><input class="input" id="sf-user" name="user" value="${f.user}" autocomplete="off" spellcheck="false"></div>
@@ -88,7 +88,7 @@ export function submissionAdmin({ user, rows, page, pages, total, done, f, subQu
   ${rows.map((s) => html`<tr><td><a href="/submissions/${s.id}">#${s.id}</a></td>
     <td class="meta wide"><time datetime="${new Date(s.created_at).toISOString()}" title="${formatTime(s.created_at)}">${timeAgo(s.created_at, now)}</time></td>
     <td><a href="/users/${s.username}">${s.name}</a></td><td class="pcode"><a href="/problems/${s.code}">${s.code}</a></td>
-    <td class="wide">${s.contest_id ? html`<a href="/contests/${s.contest_id}">${s.contest}</a>` : html`<span class="meta">Luyện tập</span>`}</td>
+    <td class="wide cname">${s.contest_id ? html`<a href="/contests/${s.contest_id}" title="${s.contest}">${s.contest}</a>` : html`<span class="meta">Luyện tập</span>`}</td>
     <td class="meta wide">${langLabel(s.lang)}</td><td>${verdictChip(s)}</td>
     <td class="num">${s.status === 'done' ? html`${s.score ?? 0}<span class="meta"> / ${maxPoints(s.groups)}</span>` : '—'}</td>
     <td><form class="row-actions" method="post" action="${act(s.id, 'rejudge')}">
