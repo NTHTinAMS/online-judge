@@ -107,7 +107,7 @@ function saveContest(db, id, { row, ids }, now) {
 }
 
 // Writes into tests.new, then swaps; if the swap fails the old tests come back.
-function replaceTests(dir, files) {
+export function replaceTests(dir, files) {
   const next = join(dir, 'tests.new'), old = join(dir, 'tests.old'), cur = join(dir, 'tests');
   rmSync(next, { recursive: true, force: true });
   rmSync(old, { recursive: true, force: true });
