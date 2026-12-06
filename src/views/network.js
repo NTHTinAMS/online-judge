@@ -38,13 +38,13 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
         runPlaced = run = true;
         cls = 'run'; sr = `Test ${n}: đang chạy`; tag = map ? String(n) : `Test ${n}`;
       }
-      if (map && !tag && cls !== 'skip') tag = String(n);
+      if (map && !tag && cls !== 'skip') { tag = String(n); if (n !== 1 && n % 5) cls += ' minor'; } // a dense map labels only 1, 5, 10…
       return html`<li class="stop ${cls}">${here ? html`<i aria-hidden="true"></i>` : ''}${tag ? html`<span class="tag">${tag}</span>` : ''}${sr ? html`<span class="sr">${sr}</span>` : ''}</li>`;
     });
     const state = failed && (batch || !run) ? 'fail' : grp.tests && acs === grp.tests ? 'ok' : run || ((acs || failed) && sub.status === 'judging') ? 'live' : '';
     const pts = state === 'live' ? 'đang chấm' : grp.sample || !state ? `${grp.points} điểm` : `${groupScore(grp, acs)} / ${grp.points}`;
-    const cls = [state, failed && (FAIL[failed] ?? 'bad-wa'), map && 'has-tags'].filter(Boolean).join(' ');
-    return html`<div class="branch${cls ? ' ' + cls : ''}">${SPUR}<ol class="stops" aria-label="${grp.label}, ${grp.tests} test, ${BRANCH_SR[state]}">${stops}</ol><div class="bh"><b>${grp.label}</b><span>${pts}</span></div></div>`;
+    const cls = [state, failed && (FAIL[failed] ?? 'bad-wa'), map && 'has-tags', map && grp.tests > 25 && 'dense'].filter(Boolean).join(' ');
+    return html`<div class="branch${cls ? ' ' + cls : ''}" style="--n:${grp.tests}">${SPUR}<ol class="stops" aria-label="${grp.label}, ${grp.tests} test, ${BRANCH_SR[state]}">${stops}</ol><div class="bh"><b>${grp.label}</b><span>${pts}</span></div></div>`;
   });
   return html`<div class="network">${branches}</div>`;
 }
