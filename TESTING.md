@@ -67,9 +67,11 @@ Cấp quyền giáo viên: `node cli.js setter thay`, tải lại → thấy **Q
 | Tải zip test có thư mục `sub2/` rỗng (như `tests_subtasks-v2.zip`) | Nhóm hiện "Subtask 1", "Subtask 3" và cảnh báo `sub2` trống |
 | Zip số test bắt đầu từ 0 hoặc nhảy số | Vẫn nhận, test được đánh lại 1..n |
 | Zip dùng `1.inp` / `1.out` | Nhận như `1.in` / `1.out` |
-| Zip **không** chia subtask: các cặp test để ngay ở gốc (có thể kèm `sample/`) | Một nhóm "Các test · tính điểm từng test"; đặt 100 điểm |
-| Nộp bài sai vài test ở bài chấm từng test | Mọi test đều chạy (không có test bị bỏ qua); điểm = 100 × số test đúng / tổng số test, làm tròn xuống; đề bài ghi mục "Cách tính điểm" |
+| Zip **không** chia subtask: các cặp test để ngay ở gốc (có thể kèm `sample/`) | Một nhóm "Các test · tính điểm từng test", điểm mặc định 100 |
+| Zip kiểu Themis: `Test01/BAI.INP` + `Test01/BAI.OUT`, `Test02/…` (hoặc `test01/01.inp`…) | Nhận hết, một nhóm "Các test", số test = số thư mục |
+| Nộp bài sai vài test ở bài chấm từng test | Mọi test đều chạy (không có test bị bỏ qua); điểm = điểm tổng × số test đúng / tổng số test (ví dụ 2/3 → 66.67); đề bài ghi mục "Cách tính điểm" |
 | Zip vừa có test ở gốc vừa có thư mục `sub1/` | Báo lỗi không được trộn hai cách |
+| Zip có `Test01/A.INP` nhưng thiếu `Test01/A.OUT` | Báo lỗi nêu tên file thiếu |
 | Zip hỏng / file không phải zip | Báo lỗi, test cũ giữ nguyên |
 | Đặt điểm từng subtask, lưu | Tổng điểm cập nhật; bài nộp cũ được tính điểm lại |
 | Tải ảnh `.png` | Hiện đoạn markdown để dán vào đề |

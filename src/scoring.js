@@ -1,12 +1,13 @@
 // groups: problems.groups; results: runner test lines [{g,t,v,time_ms,mem_kb}]
 export function scoreSubmission(groups, results) {
-  const score = groups.reduce((sum, grp, g) => sum + groupScore(grp, results.filter((x) => x.g === g && x.v === 'AC').length), 0);
+  const score = round2(groups.reduce((sum, grp, g) => sum + groupScore(grp, results.filter((x) => x.g === g && x.v === 'AC').length), 0));
   const verdict = results.find((x) => x.v !== 'AC' && x.v !== 'SK')?.v ?? 'AC';
   return { score, verdict, time_ms: Math.max(0, ...results.map((x) => x.time_ms)), memory_kb: Math.max(0, ...results.map((x) => x.mem_kb)) };
 }
 
-// batch (subtask): all tests or nothing; per-test group (batch: false): points split evenly, rounded down
-export const groupScore = (grp, acs) => (grp.batch === false ? Math.floor((grp.points * acs) / grp.tests) : acs === grp.tests ? grp.points : 0);
+// batch (subtask): all tests or nothing; per-test group (batch: false): the share of accepted tests, to 2 decimals
+export const groupScore = (grp, acs) => (grp.batch === false ? round2((grp.points * acs) / grp.tests) : acs === grp.tests ? grp.points : 0);
+export const round2 = (x) => Math.round(x * 100) / 100;
 
 export const maxPoints = (groupsJson) => JSON.parse(groupsJson).reduce((s, g) => s + g.points, 0);
 const rankRows = (rows, same) => rows.forEach((r, i) => { r.rank = i && same(rows[i - 1], r) ? rows[i - 1].rank : i + 1; });
@@ -29,7 +30,7 @@ export function contestBoard(db, contest, now) {
       const full = (s) => p.max > 0 && s.status === 'done' && s.score === p.max; // shortcut: a 0-point problem is never solved
       if (!icpc) {
         const score = Math.max(0, ...ps.map((s) => (s.status === 'done' ? s.score ?? 0 : 0)));
-        total += score;
+        total = round2(total + score); // per-test scores have decimals
         if (score === p.max && p.max > 0) p.stat.a++;
         return { kind: 'score', score, max: p.max, ...(ps.some((s) => s.status !== 'done') && { judging: true }) };
       }

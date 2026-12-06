@@ -20,20 +20,27 @@ export function parseTestZip(entries) {
     for (const i of items) i.segs.shift();
 
   let checker = null;
-  const byDir = new Map(); // '' = tests at the zip root: one per-test (non-batch) group
+  const TEST = /^(.+)\.(in|inp|out)$/i;
   const at = (dir) => (dir ? `${dir}/` : '');
+  // Subtask mode when a top folder named sub… holds tests: each top folder is a group.
+  // Otherwise every test pair anywhere in the zip (1.in, test01/01.inp, Test1/BAI.INP…) joins one per-test group.
+  const subMode = items.some((i) => i.segs.length > 1 && /^sub/i.test(i.segs[0]) && TEST.test(i.segs.at(-1)));
+  const byDir = new Map(); // group folder -> Map(test name -> {in, out}); '' = the per-test group
   for (const { segs, data } of items) {
     if (segs.length === 1 && segs[0] === 'checker.cpp') checker = data;
-    const m = segs.length <= 2 && /^(\d+)\.(in|inp|out)$/.exec(segs.at(-1));
+    const m = TEST.exec(segs.at(-1));
     if (!m) continue;
-    const dir = segs.length === 2 ? segs[0] : '', ext = m[2] === 'out' ? 'out' : 'in';
+    const top = segs.length > 1 ? segs[0] : '';
+    const dir = subMode || top.startsWith('sample') ? top : '';
+    if (subMode && !dir) return { error: `Không trộn test ở gốc zip (${segs[0]}) với thư mục sub1/, sub2/…: chia hết test vào các thư mục subtask, hoặc bỏ các thư mục sub… để chấm từng test` };
+    // the pair is matched by its path without the extension; 01 and 1 are the same test
+    const name = [...segs.slice(dir ? 1 : 0, -1), m[1]].join('/'), key = /^\d+$/.test(name) ? String(+name) : name;
+    const ext = m[2].toLowerCase() === 'out' ? 'out' : 'in';
     const g = byDir.get(dir) ?? new Map();
     byDir.set(dir, g);
-    if (g.get(+m[1])?.[ext]) return { error: `Trùng số test: ${at(dir)}${+m[1]}.${ext} xuất hiện hai lần (ví dụ 01.${ext} và 1.${ext}, hoặc 1.in và 1.inp)` };
-    g.set(+m[1], { ...g.get(+m[1]), [ext]: data });
+    if (g.get(key)?.[ext]) return { error: `Trùng test: ${at(dir)}${key}.${ext} xuất hiện hai lần (ví dụ 01.${ext} và 1.${ext}, hoặc .in và .inp)` };
+    g.set(key, { ...g.get(key), [ext]: data });
   }
-  const sub = byDir.has('') && [...byDir.keys()].find((d) => d && !d.startsWith('sample'));
-  if (sub) return { error: `Không trộn test ở gốc zip với thư mục ${sub}/: chia hết test vào các thư mục sub1/, sub2/… (chấm theo subtask), hoặc để hết ở gốc zip (chấm từng test)` };
 
   const dirs = [...byDir.keys()].sort((a, b) => (b.startsWith('sample') - a.startsWith('sample')) || collator.compare(a, b));
   // label from the folder's number (sub3 -> Subtask 3); unnumbered or repeated numbers continue after the highest
@@ -45,19 +52,20 @@ export function parseTestZip(entries) {
   let k = Math.max(0, ...numOf.values());
   const groups = [], files = [];
   for (const dir of dirs) {
-    const nums = [...byDir.get(dir).keys()].sort((a, b) => a - b);
-    for (const [i, n] of nums.entries()) {
+    const names = [...byDir.get(dir).keys()].sort(collator.compare);
+    for (const [i, n] of names.entries()) {
       const t = byDir.get(dir).get(n);
       if (!t.in || !t.out) return { error: `Thiếu ${at(dir)}${n}.${t.in ? 'out' : 'in'} (đi cùng ${at(dir)}${n}.${t.in ? 'in' : 'out'})` };
-      // runner, samples and diff read 1..tests, so renumber by numeric order
+      // runner, samples and diff read 1..tests, so renumber in natural order
       files.push({ path: `${dir || 'all'}/${i + 1}.in`, data: t.in }, { path: `${dir || 'all'}/${i + 1}.out`, data: t.out });
     }
     const sample = dir.startsWith('sample');
-    if (!dir) groups.push({ dir: 'all', label: 'Các test', points: 0, note: '', tests: nums.length, sample, batch: false });
-    else groups.push({ dir, label: sample ? 'Ví dụ' : `Subtask ${numOf.get(dir) ?? ++k}`, points: 0, note: '', tests: nums.length, sample });
+    // per-test group: the teacher only sets the total; it defaults to 100
+    if (!dir) groups.push({ dir: 'all', label: 'Các test', points: 100, note: '', tests: names.length, sample, batch: false });
+    else groups.push({ dir, label: sample ? 'Ví dụ' : `Subtask ${numOf.get(dir) ?? ++k}`, points: 0, note: '', tests: names.length, sample });
   }
-  if (!groups.length) return { error: 'Không tìm thấy bộ test nào (cần các cặp N.in/N.out, hoặc N.inp/N.out, ở gốc zip hoặc trong các thư mục sub1/, sub2/…)' };
-  // a folder with no N.in/N.out pairs gives no group (a 0-test group would award free points)
-  const warnings = items.filter((i) => i.dir && i.segs.length === 1 && !byDir.has(i.segs[0])).map((i) => `Thư mục ${i.segs[0]} không có test nào nên bị bỏ qua`);
+  if (!groups.length) return { error: 'Không tìm thấy bộ test nào (cần các cặp file .in hoặc .inp và .out cùng tên)' };
+  // a sub folder with no test pairs gives no group (a 0-test group would award free points)
+  const warnings = subMode ? items.filter((i) => i.dir && i.segs.length === 1 && !byDir.has(i.segs[0])).map((i) => `Thư mục ${i.segs[0]} không có test nào nên bị bỏ qua`) : [];
   return { groups, files, checker, warnings };
 }

@@ -131,8 +131,8 @@ export function problemForm({ user, problem, v, err, groups = [], msg, warn = []
     ${edit ? html`<section class="admin-sec" aria-labelledby="h-tests"><h2 id="h-tests">Bộ test</h2>
       <ul class="hint zip-hint">
         <li><b>Chấm theo subtask:</b> chia test vào các thư mục <span class="mono">sub1/</span>, <span class="mono">sub2/</span>… Subtask chỉ được điểm khi đúng hết test của nó; sai một test thì các test sau trong subtask được bỏ qua.</li>
-        <li><b>Chấm từng test:</b> để các file test ngay ở gốc zip (hoặc trong một thư mục bất kỳ khác <span class="mono">sub…</span>). Chấm hết mọi test, điểm chia đều theo số test đúng.</li>
-        <li>Mỗi test là một cặp <span class="mono">N.in</span> (hoặc <span class="mono">N.inp</span>) và <span class="mono">N.out</span>. Thư mục <span class="mono">sample/</span> (tùy chọn) là ví dụ, không tính điểm; <span class="mono">checker.cpp</span> (tùy chọn) đặt ở gốc. Tải lên sẽ thay toàn bộ test hiện tại.</li>
+        <li><b>Chấm từng test</b> (zip không có thư mục <span class="mono">sub…</span>): quét cả zip, ghép mỗi file <span class="mono">.in</span>/<span class="mono">.inp</span> với file <span class="mono">.out</span> cùng tên, xếp đúng kiểu nào cũng được (<span class="mono">1.in</span>, <span class="mono">test01/01.inp</span>, <span class="mono">Test1/BAI.INP</span>…). Chỉ cần đặt điểm tổng: đúng bao nhiêu % số test thì được bấy nhiêu % điểm.</li>
+        <li>Thư mục <span class="mono">sample/</span> (tùy chọn) là ví dụ, không tính điểm; <span class="mono">checker.cpp</span> (tùy chọn) đặt ở gốc. Tải lên sẽ thay toàn bộ test hiện tại.</li>
       </ul>
       <div class="upload"><input class="input" id="zip" type="file" accept=".zip,application/zip" aria-label="File zip bộ test"><button class="btn btn-sec" type="button" id="zip-go">${icon('upload')}Tải lên</button></div>
       <p class="hint" id="zip-status" role="status"></p><pre class="log mono" id="zip-log" hidden></pre>

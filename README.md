@@ -93,8 +93,8 @@ Server nghe trên mọi địa chỉ của máy. Học sinh cùng mạng LAN m�
 - File zip test tối đa 256 MB sau giải nén; ảnh đề bài tối đa 5 MB. Zip lớn tải qua mạng chậm có thể bị ngắt sau 5 phút — nên tải lên ngay trên máy chạy server.
 - Zip test, mỗi test là cặp `N.in` (hoặc `N.inp`) / `N.out`. Có hai cách chấm, tự chọn theo cách bạn xếp file:
   - **Theo subtask:** chia test vào thư mục `sub1/`, `sub2/`… (số trong tên thư mục là số subtask). Subtask chỉ được điểm khi đúng hết; sai một test thì các test sau trong subtask được bỏ qua.
-  - **Từng test** (như DMOJ không batch): để các file test ngay ở gốc zip, hoặc trong một thư mục duy nhất không tên `sub…`. Chấm hết mọi test, điểm chia đều theo số test đúng (làm tròn xuống — đặt điểm bằng bội số của số test để chia hết).
-  - Không trộn hai cách trong một zip. Thư mục `sample/` (tùy chọn) là ví dụ, không tính điểm; `checker.cpp` (testlib) ở gốc nếu cần checker. Thư mục rỗng bị bỏ qua và có cảnh báo.
+  - **Từng test** (như DMOJ không batch): zip không có thư mục `sub…`. Hệ thống quét cả zip, ghép mỗi file `.in`/`.inp` với file `.out` cùng tên, xếp kiểu nào cũng được (`1.in`, `test01/01.inp`, `Test1/BAI.INP`…), test xếp theo thứ tự tên. Chấm hết mọi test; chỉ cần đặt điểm tổng (mặc định 100): đúng bao nhiêu % số test thì được bấy nhiêu % điểm (lấy 2 chữ số thập phân).
+  - Có thư mục `sub…` thì mọi test phải nằm trong thư mục (không để test ở gốc zip). Thư mục `sample/` (tùy chọn) là ví dụ, không tính điểm; `checker.cpp` (testlib) ở gốc nếu cần checker. Thư mục rỗng bị bỏ qua và có cảnh báo.
 - Sau khi cập nhật code có đổi thư mục `judge/`, chạy lại `npm run judge-image`.
 - Chấm lần lượt từng bài một; mỗi bài mất khoảng 1–3 giây, nên 40 bài nộp cùng lúc sẽ xếp hàng vài phút.
 - Nếu Docker Desktop tắt, mọi bài nộp trong lúc đó đều nhận "Lỗi hệ thống" — bật Docker rồi vào **Quản trị → Bài nộp**, lọc Kết quả = Lỗi hệ thống và bấm **Chấm lại tất cả theo bộ lọc**.

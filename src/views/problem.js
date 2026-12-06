@@ -49,7 +49,7 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
     <div class="prose">
       ${renderMarkdown(problem.legend)}
       ${samples.length ? html`<h2>Ví dụ</h2><div class="samples">${samples.map((s, i) => html`<div class="sample"><div><h3>Input ${i + 1}</h3><pre>${s.in}</pre></div><div><h3>Output ${i + 1}</h3><pre>${s.out}</pre></div></div>`)}</div>` : ''}
-      ${subtasks.length ? html`<h2>${subtasks.some((g) => g.batch !== false) ? 'Subtask' : 'Cách tính điểm'}</h2><div class="subtasks">${subtasks.map((g) => html`<div><b>${g.label}</b><span>${g.points} điểm</span><span>${g.note ? inlineMd(g.note) : g.batch === false ? 'Điểm chia đều theo số test đúng.' : 'Không có ràng buộc gì thêm.'}</span></div>`)}</div>` : ''}
+      ${subtasks.length ? html`<h2>${subtasks.some((g) => g.batch !== false) ? 'Subtask' : 'Cách tính điểm'}</h2><div class="subtasks">${subtasks.map((g) => html`<div><b>${g.label}</b><span>${g.points} điểm</span><span>${g.note ? inlineMd(g.note) : g.batch === false ? 'Đúng bao nhiêu % số test thì được bấy nhiêu % điểm.' : 'Không có ràng buộc gì thêm.'}</span></div>`)}</div>` : ''}
     </div>
   </article>
 

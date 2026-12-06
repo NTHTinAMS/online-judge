@@ -191,7 +191,7 @@ test('highlighter: unterminated string literals are linear, not quadratic', () =
 
 test('parseTestZip: tests at the zip root (or in one plain folder) form one per-test group', () => {
   const r = parseTestZip(entries(['sample/1.in', 'sample/1.out', '2.in', '2.out', '10.in', '10.out']));
-  assert.deepEqual(r.groups.map((g) => [g.dir, g.label, g.tests, g.batch]), [['sample', 'Ví dụ', 1, undefined], ['all', 'Các test', 2, false]]);
+  assert.deepEqual(r.groups.map((g) => [g.dir, g.label, g.tests, g.batch, g.points]), [['sample', 'Ví dụ', 1, undefined, 0], ['all', 'Các test', 2, false, 100]]);
   assert.deepEqual(r.files.map((f) => f.path).filter((p) => p.startsWith('all/')), ['all/1.in', 'all/1.out', 'all/2.in', 'all/2.out']);
   // one wrapping folder that is not a subtask/sample folder is unwrapped
   assert.deepEqual(parseTestZip(entries(['tests/1.in', 'tests/1.out', 'tests/2.in', 'tests/2.out'])).groups.map((g) => [g.dir, g.tests, g.batch]), [['all', 2, false]]);
@@ -199,6 +199,19 @@ test('parseTestZip: tests at the zip root (or in one plain folder) form one per-
   // a lone subtask folder stays a batch subtask
   assert.deepEqual(parseTestZip(entries(['sub1/1.in', 'sub1/1.out'])).groups.map((g) => [g.label, g.batch]), [['Subtask 1', undefined]]);
   assert.match(parseTestZip(entries(['1.in', '1.out', 'sub1/1.in', 'sub1/1.out'])).error, /sub1/);
+});
+
+test('parseTestZip without sub folders scans the whole zip for test pairs', () => {
+  const r = parseTestZip(entries(['DE/test10/x.inp', 'DE/test10/x.out', 'DE/test02/01.INP', 'DE/test02/01.OUT', 'DE/test01/01.inp', 'DE/test01/01.out', 'DE/readme.txt', 'DE/test01/']));
+  assert.deepEqual(r.groups.map((g) => [g.dir, g.tests, g.batch]), [['all', 3, false]]);
+  assert.deepEqual(r.warnings, []);
+  // pairs keep their order by path: test01, test02, test10
+  const ins = r.files.filter((f) => f.path.endsWith('.in'));
+  assert.deepEqual(ins.map((f) => f.path), ['all/1.in', 'all/2.in', 'all/3.in']);
+  // Themis style: one folder per test, files named after the problem
+  const t = parseTestZip(entries(['Test01/CAPDOI.INP', 'Test01/CAPDOI.OUT', 'Test02/CAPDOI.INP', 'Test02/CAPDOI.OUT', 'sample/1.in', 'sample/1.out']));
+  assert.deepEqual(t.groups.map((g) => [g.dir, g.tests]), [['sample', 1], ['all', 2]]);
+  assert.match(parseTestZip(entries(['Test01/A.INP', 'Test02/A.OUT'])).error, /Test01\/A/);
 });
 
 test('parseTestZip accepts N.inp as the input file', () => {

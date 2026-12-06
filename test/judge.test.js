@@ -26,7 +26,7 @@ test('scoreSubmission', () => {
 
 test('scoreSubmission: a per-test group scores each accepted test', () => {
   const F = [{ dir: 'all', points: 100, tests: 3, sample: false, batch: false }];
-  assert.deepEqual(scoreSubmission(F, [r(0, 1, 'AC'), r(0, 2, 'WA'), r(0, 3, 'AC')]), { score: 66, verdict: 'WA', time_ms: 10, memory_kb: 100 });
+  assert.deepEqual(scoreSubmission(F, [r(0, 1, 'AC'), r(0, 2, 'WA'), r(0, 3, 'AC')]), { score: 66.67, verdict: 'WA', time_ms: 10, memory_kb: 100 });
   assert.equal(scoreSubmission(F, [r(0, 1, 'AC'), r(0, 2, 'AC'), r(0, 3, 'AC')]).score, 100);
 });
 
