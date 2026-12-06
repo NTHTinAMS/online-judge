@@ -1,6 +1,6 @@
 import { html } from '../html.js';
 import { icon, verdictLabel, verdictChip } from './components.js';
-import { scoreSubmission } from '../scoring.js';
+import { scoreSubmission, groupScore } from '../scoring.js';
 
 const SPUR = html`<svg class="spur" viewBox="0 0 34 48" preserveAspectRatio="none" aria-hidden="true"><path class="trunk" d="M10 0V48" vector-effect="non-scaling-stroke"/><path class="bend" d="M10 0V10L24 24H34" vector-effect="non-scaling-stroke"/></svg>`;
 const FAIL = { TLE: 'bad-tle', MLE: 'bad-tle' }; // anything else failing is scarlet
@@ -18,18 +18,19 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
   let runPlaced = sub?.status !== 'judging';
   const branches = groups.map((grp, g) => {
     let failed = null, acs = 0, run = false, skipFrom = 0;
+    const batch = grp.batch !== false; // a per-test group keeps running after a failure
     const stops = Array.from({ length: grp.tests }, (_, i) => {
       const n = i + 1; // shortcut: per-group station numbers (brief's test); global numbering would be offset + n
       const x = rs.find((y) => y.g === g && y.t === n);
       let cls = 'wait', sr = '', tag = '';
-      const here = !x && !failed && !runPlaced;
-      if (x && x.v !== 'SK' && !failed) {
+      const here = !x && !(batch && failed) && !runPlaced;
+      if (x && x.v !== 'SK' && !(batch && failed)) {
         cls = CLS[x.v] ?? 're';
         sr = `Test ${n}: ${verdictLabel(x.v).toLowerCase()}`;
         if (x.v === 'AC') acs++;
-        else { failed = x.v; tag = `${n} · ${x.v}`; }
+        else { failed ||= x.v; tag = `${n} · ${x.v}`; }
         if (x === last) cls += ' landed';
-      } else if (failed || x) { // x here is an SK line
+      } else if ((batch && failed) || x) { // x here is an SK line
         cls = 'skip'; sr = `Test ${n}: bỏ qua`;
         skipFrom ||= n;
         if (map && n === grp.tests) tag = `bỏ qua ${skipFrom === n ? n : `${skipFrom}–${n}`}`; // the map labels the skipped run once, at its end
@@ -40,8 +41,8 @@ export function renderNetwork(groups, sub, { variant = 'panel' } = {}) {
       if (map && !tag && cls !== 'skip') tag = String(n);
       return html`<li class="stop ${cls}">${here ? html`<i aria-hidden="true"></i>` : ''}${tag ? html`<span class="tag">${tag}</span>` : ''}${sr ? html`<span class="sr">${sr}</span>` : ''}</li>`;
     });
-    const state = failed ? 'fail' : grp.tests && acs === grp.tests ? 'ok' : run || (acs && sub.status === 'judging') ? 'live' : '';
-    const pts = state === 'live' ? 'đang chấm' : grp.sample || !state ? `${grp.points} điểm` : `${state === 'ok' ? grp.points : 0} / ${grp.points}`;
+    const state = failed && (batch || !run) ? 'fail' : grp.tests && acs === grp.tests ? 'ok' : run || ((acs || failed) && sub.status === 'judging') ? 'live' : '';
+    const pts = state === 'live' ? 'đang chấm' : grp.sample || !state ? `${grp.points} điểm` : `${groupScore(grp, acs)} / ${grp.points}`;
     const cls = [state, failed && (FAIL[failed] ?? 'bad-wa'), map && 'has-tags'].filter(Boolean).join(' ');
     return html`<div class="branch${cls ? ' ' + cls : ''}">${SPUR}<ol class="stops" aria-label="${grp.label}, ${grp.tests} test, ${BRANCH_SR[state]}">${stops}</ol><div class="bh"><b>${grp.label}</b><span>${pts}</span></div></div>`;
   });

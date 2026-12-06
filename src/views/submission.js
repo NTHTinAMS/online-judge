@@ -4,7 +4,7 @@ import { icon, verdictLabel, verdictChip, langLabel, formatTime, timeAgo, pager,
 import { renderNetwork, ms, mb } from './network.js';
 import { highlight } from '../highlight.js';
 import { firstDiffLine } from '../diff.js';
-import { scoreSubmission, maxPoints } from '../scoring.js';
+import { scoreSubmission, maxPoints, groupScore } from '../scoring.js';
 
 const ROW = { TLE: 'tle', MLE: 'tle', WA: 'wa', RE: 'wa', IE: 'wa' };
 const span = (a, b) => (a === b ? String(a) : `${a}–${b}`);
@@ -36,6 +36,7 @@ function strip(groups, sub, problem, files) {
   return groups.map((grp, g) => {
     const rows = [];
     let failedAt = 0, acs = 0, run = false, pending = null; // pending: a run of skipped or waiting tests
+    const batch = grp.batch !== false; // a per-test group keeps running after a failure
     const flush = () => {
       if (!pending) return;
       const { kind, from, to } = pending;
@@ -46,32 +47,32 @@ function strip(groups, sub, problem, files) {
     };
     for (let n = 1; n <= grp.tests; n++) {
       const x = rs.find((y) => y.g === g && y.t === n);
-      if (x && x.v !== 'SK' && !failedAt) {
+      if (x && x.v !== 'SK' && !(batch && failedAt)) {
         flush();
         const cls = ROW[x.v], pct = Math.min(100, Math.max(1, Math.round((x.time_ms / problem.time_ms) * 100)));
         rows.push(html`<div class="row${cls ? ' ' + cls : ''}"><span class="rail"></span><span class="n">${n}</span><span class="v"><span class="sign">${x.v}</span>${verdictLabel(x.v)}</span><span class="t"><span class="bar"><i style="width:${pct}%"></i></span>${x.v === 'TLE' ? `> ${ms(problem.time_ms)}` : ms(x.time_ms)}</span><span class="mem">${mb(x.mem_kb)}</span></div>`);
         if (x.v === 'AC') acs++;
         else {
-          failedAt = n;
+          failedAt ||= n;
           // files holds only sample-group tests, and only for the author
           if (grp.sample && files[`${g}:${n}`]) rows.push(diffBlock(x, files[`${g}:${n}`]));
         }
         continue;
       }
-      if (!x && !failedAt && !runPlaced) {
+      if (!x && !(batch && failedAt) && !runPlaced) {
         flush();
         runPlaced = run = true;
         rows.push(html`<div class="row run"><span class="rail"></span><span class="n">${n}</span><span class="v">Đang chạy…</span><span class="t"></span><span class="mem"></span></div>`);
         continue;
       }
-      const kind = failedAt || x ? 'skip' : 'wait';
+      const kind = (batch && failedAt) || x ? 'skip' : 'wait';
       if (pending?.kind !== kind) { flush(); pending = { kind, from: n }; }
       pending.to = n;
     }
     flush();
     const ok = grp.tests > 0 && acs === grp.tests;
-    const pts = grp.sample ? `${grp.points} điểm` : ok ? `${grp.points} / ${grp.points}` : failedAt ? `0 / ${grp.points}`
-      : run || (acs && sub.status === 'judging') ? 'đang chấm' : `${grp.points} điểm`;
+    const pts = grp.sample ? `${grp.points} điểm` : ok ? `${grp.points} / ${grp.points}` : failedAt && (batch || !run) ? `${groupScore(grp, acs)} / ${grp.points}`
+      : run || ((acs || failedAt) && sub.status === 'judging') ? 'đang chấm' : `${grp.points} điểm`;
     return html`<div class="sgroup${ok ? ' ok' : ''}"><div class="sg-h"><span class="ring"></span><b>${grp.label}<span>test 1–${grp.tests}${ok ? ' · tất cả chấp nhận' : ''}</span></b><em>${pts}</em></div>${rows}</div>`;
   });
 }
@@ -84,7 +85,7 @@ function stoppedAt(groups, sub) {
   }
   const x = done(sub) && !['AC', 'CE', 'IE'].includes(sub.verdict) && JSON.parse(sub.results || '[]').find((y) => y.v !== 'AC' && y.v !== 'SK');
   const grp = x && groups[x.g];
-  return grp ? ` ở ${grp.sample ? `test ví dụ ${x.t}` : `${grp.label}, test ${x.t}`}` : '';
+  return grp ? ` ở ${grp.sample ? `test ví dụ ${x.t}` : grp.batch === false ? `test ${x.t}` : `${grp.label}, test ${x.t}`}` : '';
 }
 
 // A compile error names a line of main.cpp / main.py: band that line in the source.
@@ -106,7 +107,8 @@ export function submissionBody({ user, sub, problem, author, contest, showCode, 
   const score = done(sub) ? sub.score ?? 0 : sub.status === 'judging' ? scoreSubmission(groups, JSON.parse(sub.results || '[]')).score : '—';
   const file = `${problem.code.toLowerCase()}.${sub.lang === 'py3' ? 'py' : 'cpp'}`;
   const mapNote = sub.status === 'queued' ? 'Bài đang chờ đến lượt chấm.' : sub.status === 'judging' ? 'Mỗi ga là một test. Điểm đang tạm tính.'
-    : 'Mỗi ga là một test. Một test sai thì các test sau trong subtask đó được bỏ qua.';
+    : groups.some((g) => !g.sample && g.batch !== false) ? 'Mỗi ga là một test. Một test sai thì các test sau trong subtask đó được bỏ qua.'
+    : 'Mỗi ga là một test. Mọi test đều được chấm, điểm tính theo số test đúng.';
   return html`<div class="sub-page" id="sub" data-id="${sub.id}" data-status="${sub.status}">
   <header class="sub-head" id="sub-head" data-live>
     <div>

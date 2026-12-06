@@ -41,7 +41,7 @@ function runJob({ lang = 'cpp17', source, groups, time_ms = 1000, memory_mb = 25
       assert.ok(res.checker, `checker compile failed: ${res.log}`);
       writeFileSync(join(problemDir, 'checker'), Buffer.from(res.checker, 'base64'));
     }
-    const jobGroups = Object.entries(groups).map(([d, tests]) => ({ dir: d, tests: tests.length, sample: d.startsWith('sample') }));
+    const jobGroups = Object.entries(groups).map(([d, tests]) => ({ dir: d, tests: tests.length, sample: d.startsWith('sample'), batch: d !== 'all' }));
     writeFileSync(join(jobDir, 'job.json'), JSON.stringify({ lang, time_ms, memory_mb, groups: jobGroups, checker: !!checker }));
     writeFileSync(join(jobDir, 'source'), source);
     return docker(problemDir, jobDir, memory_mb, !!checker);
@@ -88,6 +88,12 @@ test('cpp compile error → CE with log', { skip }, () => {
   assert.equal(lines.length, 1);
   assert.equal(lines[0].compile, 'error');
   assert.match(lines[0].log, /error/);
+});
+
+test('per-test group runs every test after a failure', { skip }, () => {
+  const src = '#include <cstdio>\nint main(){int a,b;scanf("%d %d",&a,&b);printf("%d\\n",a-b);}';
+  const lines = runJob({ source: src, groups: { all: [['1 2\n', '3\n'], ['5 5\n', '0\n'], ['9 1\n', '8\n']] } });
+  assert.deepEqual(lines.filter((l) => 'v' in l).map((l) => [l.g, l.t, l.v]), [[0, 1, 'WA'], [0, 2, 'AC'], [0, 3, 'AC']]);
 });
 
 test('WA on sample includes out', { skip }, () => {

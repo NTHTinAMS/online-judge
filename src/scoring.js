@@ -1,9 +1,12 @@
 // groups: problems.groups; results: runner test lines [{g,t,v,time_ms,mem_kb}]
 export function scoreSubmission(groups, results) {
-  const score = groups.reduce((sum, grp, g) => sum + (results.filter((x) => x.g === g && x.v === 'AC').length === grp.tests ? grp.points : 0), 0);
+  const score = groups.reduce((sum, grp, g) => sum + groupScore(grp, results.filter((x) => x.g === g && x.v === 'AC').length), 0);
   const verdict = results.find((x) => x.v !== 'AC' && x.v !== 'SK')?.v ?? 'AC';
   return { score, verdict, time_ms: Math.max(0, ...results.map((x) => x.time_ms)), memory_kb: Math.max(0, ...results.map((x) => x.mem_kb)) };
 }
+
+// batch (subtask): all tests or nothing; per-test group (batch: false): points split evenly, rounded down
+export const groupScore = (grp, acs) => (grp.batch === false ? Math.floor((grp.points * acs) / grp.tests) : acs === grp.tests ? grp.points : 0);
 
 export const maxPoints = (groupsJson) => JSON.parse(groupsJson).reduce((s, g) => s + g.points, 0);
 const rankRows = (rows, same) => rows.forEach((r, i) => { r.rank = i && same(rows[i - 1], r) ? rows[i - 1].rank : i + 1; });

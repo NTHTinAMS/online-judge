@@ -151,7 +151,7 @@ hidden_ran = False  # after a hidden test, /work/box, /tmp and /dev/shm may hold
 for g, grp in enumerate(job['groups']):
     failed = False
     for t in range(1, grp['tests'] + 1):
-        if failed:
+        if failed and grp.get('batch', True):  # batch: the rest of a failed subtask is skipped
             emit(g=g, t=t, v='SK', time_ms=0, mem_kb=0, note='')
             continue
         hidden_ran = hidden_ran or not grp['sample']

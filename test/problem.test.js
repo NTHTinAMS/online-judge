@@ -15,6 +15,19 @@ const r = (g, t, v) => ({ g, t, v, time_ms: 5, mem_kb: 900 });
 // the <li> for group g, test t (1-based) inside the rendered network
 const stopOf = (out, g, t) => String(out).split('<ol')[g + 1].split('<li')[t];
 
+test('renderNetwork: a per-test group keeps going after a failure and shows partial points', () => {
+  const F = [{ dir: 'all', label: 'Các test', points: 100, note: '', tests: 3, sample: false, batch: false }];
+  const done = { id: 7, status: 'done', verdict: 'WA', score: 66, results: JSON.stringify([r(0, 1, 'WA'), r(0, 2, 'AC'), r(0, 3, 'AC')]) };
+  const out = String(renderNetwork(F, done, { variant: 'panel' }));
+  assert.match(stopOf(out, 0, 1), /class="stop wa/);
+  assert.match(stopOf(out, 0, 2), /class="stop ac/);
+  assert.match(stopOf(out, 0, 3), /class="stop ac/);
+  assert.doesNotMatch(out, /stop skip/);
+  assert.match(out, /66 \/ 100/);
+  const judging = { id: 8, status: 'judging', results: JSON.stringify([r(0, 1, 'WA')]) };
+  assert.match(stopOf(String(renderNetwork(F, judging, { variant: 'panel' })), 0, 2), /class="stop run/);
+});
+
 test('renderNetwork: TLE at sub2 test 2, skips after it, judging marks the next stop run', () => {
   const done = { id: 7, status: 'done', verdict: 'TLE', score: 40,
     results: JSON.stringify([r(0, 1, 'AC'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'AC'), r(2, 2, 'TLE'), r(2, 3, 'SK'), r(2, 4, 'SK')]) };

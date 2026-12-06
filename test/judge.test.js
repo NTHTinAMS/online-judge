@@ -24,6 +24,12 @@ test('scoreSubmission', () => {
   assert.deepEqual(scoreSubmission(G, [r(0, 1, 'AC'), r(1, 1, 'AC'), r(1, 2, 'AC'), r(2, 1, 'WA'), r(2, 2, 'SK', { time_ms: 0 })]).verdict, 'WA');
 });
 
+test('scoreSubmission: a per-test group scores each accepted test', () => {
+  const F = [{ dir: 'all', points: 100, tests: 3, sample: false, batch: false }];
+  assert.deepEqual(scoreSubmission(F, [r(0, 1, 'AC'), r(0, 2, 'WA'), r(0, 3, 'AC')]), { score: 66, verdict: 'WA', time_ms: 10, memory_kb: 100 });
+  assert.equal(scoreSubmission(F, [r(0, 1, 'AC'), r(0, 2, 'AC'), r(0, 3, 'AC')]).score, 100);
+});
+
 function setup() {
   const db = openDb(':memory:');
   db.prepare("INSERT INTO users(id,username,name,pass,created_at) VALUES(1,'a','A','x',0),(2,'b','B','x',0)").run();

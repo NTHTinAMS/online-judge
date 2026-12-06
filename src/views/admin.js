@@ -106,7 +106,7 @@ const editor = (v) => (id, aria) => html`<div class="md-box"><button class="btn 
   <textarea class="input mono" id="${id}" name="legend" rows="22" spellcheck="false"${aria}>${v.legend ?? ''}</textarea><div class="preview prose" hidden></div></div>`;
 const MD_HINT = html`Markdown: <span class="mono">## Tiêu đề</span>, <span class="mono">**đậm**</span>, <span class="mono">\`code\`</span>, khối <span class="mono">\`\`\`</span> cho code hoặc văn bản giữ nguyên (phần Ví dụ tự lấy từ thư mục <span class="mono">sample/</span> trong zip), <span class="mono">$công thức$</span>, ảnh <span class="mono">![](/files/…)</span>, liên kết <span class="mono">[chữ](https://…)</span>.`;
 
-const groupRows = (groups, v) => groups.map((g, i) => html`<tr><td class="mono">${g.dir}</td><td>${g.label}</td><td class="num">${g.tests}</td>
+const groupRows = (groups, v) => groups.map((g, i) => html`<tr><td class="mono">${g.dir}</td><td>${g.label}${g.batch === false ? html`<span class="meta"> · tính điểm từng test</span>` : ''}</td><td class="num">${g.tests}</td>
   <td>${g.sample ? html`<span class="meta">Không tính điểm</span>` : html`<input class="input pts" form="problem-form" name="gp_${i}" type="number" min="0" max="1000" step="1" value="${v[`gp_${i}`] ?? g.points}" aria-label="Điểm của ${g.label}">`}</td>
   <td><input class="input" form="problem-form" name="gn_${i}" maxlength="200" value="${v[`gn_${i}`] ?? g.note}" aria-label="Ghi chú của ${g.label}"></td></tr>`);
 
@@ -129,7 +129,11 @@ export function problemForm({ user, problem, v, err, groups = [], msg, warn = []
     </div>
     <label class="check"><input type="checkbox" name="public"${v.public ? html` checked` : ''}>Công khai (mọi người đều xem được ngoài contest)</label>
     ${edit ? html`<section class="admin-sec" aria-labelledby="h-tests"><h2 id="h-tests">Bộ test</h2>
-      <p class="hint">File zip gồm các thư mục <span class="mono">sample/</span>, <span class="mono">sub1/</span>… chứa cặp <span class="mono">N.in</span>/<span class="mono">N.out</span>, và tùy chọn <span class="mono">checker.cpp</span>. Tải lên sẽ thay toàn bộ test hiện tại.</p>
+      <ul class="hint zip-hint">
+        <li><b>Chấm theo subtask:</b> chia test vào các thư mục <span class="mono">sub1/</span>, <span class="mono">sub2/</span>… Subtask chỉ được điểm khi đúng hết test của nó; sai một test thì các test sau trong subtask được bỏ qua.</li>
+        <li><b>Chấm từng test:</b> để các file test ngay ở gốc zip (hoặc trong một thư mục bất kỳ khác <span class="mono">sub…</span>). Chấm hết mọi test, điểm chia đều theo số test đúng.</li>
+        <li>Mỗi test là một cặp <span class="mono">N.in</span> (hoặc <span class="mono">N.inp</span>) và <span class="mono">N.out</span>. Thư mục <span class="mono">sample/</span> (tùy chọn) là ví dụ, không tính điểm; <span class="mono">checker.cpp</span> (tùy chọn) đặt ở gốc. Tải lên sẽ thay toàn bộ test hiện tại.</li>
+      </ul>
       <div class="upload"><input class="input" id="zip" type="file" accept=".zip,application/zip" aria-label="File zip bộ test"><button class="btn btn-sec" type="button" id="zip-go">${icon('upload')}Tải lên</button></div>
       <p class="hint" id="zip-status" role="status"></p><pre class="log mono" id="zip-log" hidden></pre>
       ${warn.map((w) => html`<p class="hint warn">${icon('alert')}${w}</p>`)}

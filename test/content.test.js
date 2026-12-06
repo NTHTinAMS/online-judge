@@ -188,3 +188,22 @@ test('highlighter: unterminated string literals are linear, not quadratic', () =
       assert.ok(performance.now() - t < 200, `${lang} ${q}`);
     }
 });
+
+test('parseTestZip: tests at the zip root (or in one plain folder) form one per-test group', () => {
+  const r = parseTestZip(entries(['sample/1.in', 'sample/1.out', '2.in', '2.out', '10.in', '10.out']));
+  assert.deepEqual(r.groups.map((g) => [g.dir, g.label, g.tests, g.batch]), [['sample', 'Ví dụ', 1, undefined], ['all', 'Các test', 2, false]]);
+  assert.deepEqual(r.files.map((f) => f.path).filter((p) => p.startsWith('all/')), ['all/1.in', 'all/1.out', 'all/2.in', 'all/2.out']);
+  // one wrapping folder that is not a subtask/sample folder is unwrapped
+  assert.deepEqual(parseTestZip(entries(['tests/1.in', 'tests/1.out', 'tests/2.in', 'tests/2.out'])).groups.map((g) => [g.dir, g.tests, g.batch]), [['all', 2, false]]);
+  assert.deepEqual(parseTestZip(entries(['DE/sample/1.in', 'DE/sample/1.out', 'DE/1.in', 'DE/1.out'])).groups.map((g) => g.dir), ['sample', 'all']);
+  // a lone subtask folder stays a batch subtask
+  assert.deepEqual(parseTestZip(entries(['sub1/1.in', 'sub1/1.out'])).groups.map((g) => [g.label, g.batch]), [['Subtask 1', undefined]]);
+  assert.match(parseTestZip(entries(['1.in', '1.out', 'sub1/1.in', 'sub1/1.out'])).error, /sub1/);
+});
+
+test('parseTestZip accepts N.inp as the input file', () => {
+  const r = parseTestZip(entries(['sub1/1.inp', 'sub1/1.out', 'sub1/2.in', 'sub1/2.out']));
+  assert.deepEqual(r.files.map((f) => f.path), ['sub1/1.in', 'sub1/1.out', 'sub1/2.in', 'sub1/2.out']);
+  assert.match(parseTestZip(entries(['sub1/1.inp', 'sub1/1.in', 'sub1/1.out'])).error, /Trùng/);
+  assert.match(parseTestZip(entries(['sub1/1.out'])).error, /sub1\/1\.in/);
+});

@@ -88,7 +88,7 @@ export async function judgeSubmission(db, sub, problem, { dataDir, spawnRunner: 
   db.prepare("UPDATE submissions SET status='judging', results='[]' WHERE id=?").run(sub.id);
   try {
     writeFileSync(join(jobDir, 'job.json'), JSON.stringify({ lang: sub.lang, time_ms: problem.time_ms, memory_mb: problem.memory_mb, checker: !!problem.has_checker,
-      groups: groups.map((g) => ({ dir: g.dir, tests: g.tests, sample: !!g.sample })) }));
+      groups: groups.map((g) => ({ dir: g.dir, tests: g.tests, sample: !!g.sample, batch: g.batch !== false })) }));
     writeFileSync(join(jobDir, 'source'), sub.source);
     const total = groups.reduce((s, g) => s + g.tests, 0);
     const ms = watchdogMs ?? 15000 + total * (3 * problem.time_ms + 1000) + 30000;
