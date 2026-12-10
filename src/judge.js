@@ -133,6 +133,35 @@ export async function compileChecker(source, { spawnRunner: runner = spawnRunner
   return res;
 }
 
+// "Chạy thử": tests [{in, out?}] run as one per-test sample group, so the runner (unchanged) keeps going after a failure
+// and returns the program's output on every non-AC test; a missing `out` is written empty, so any printed text shows as WA + out.
+// shortcut: compares by tokens even when the problem has a checker, so a sample with several valid answers can show WA; mount the checker if that matters
+export async function runCode(problem, { lang, source, tests }, { spawnRunner: runner = spawnRunner } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'cham-run-'));
+  const results = [];
+  let res = { error: 'Máy chấm gặp lỗi, hãy thử lại' };
+  try {
+    mkdirSync(join(dir, 'tests', 'run'), { recursive: true }); // never the real tests: they hold hidden data
+    mkdirSync(join(dir, 'job'));
+    tests.forEach((t, i) => {
+      writeFileSync(join(dir, 'tests', 'run', `${i + 1}.in`), t.in);
+      writeFileSync(join(dir, 'tests', 'run', `${i + 1}.out`), t.out ?? '');
+    });
+    writeFileSync(join(dir, 'job', 'job.json'), JSON.stringify({ lang, time_ms: problem.time_ms, memory_mb: problem.memory_mb, checker: false,
+      groups: [{ dir: 'run', tests: tests.length, sample: true, batch: false }] }));
+    writeFileSync(join(dir, 'job', 'source'), source);
+    const ms = 15000 + tests.length * (3 * problem.time_ms + 1000) + 30000;
+    await consume(runner, { problemDir: dir, jobDir: join(dir, 'job'), memory_mb: problem.memory_mb, hasChecker: false, name: newName('run') }, ms, (l) => {
+      if (l.compile === 'error') { res = { compile_log: l.log ?? '' }; return false; }
+      if (l.done) { res = { results }; return false; }
+      if ('v' in l) results.push(l);
+    });
+  } catch { /* res stays the generic failure */ } finally {
+    try { rmSync(dir, { recursive: true, force: true }); } catch (e) { console.error('cannot remove', dir, e.code); }
+  }
+  return res;
+}
+
 export function startWorker(db, opts) {
   let stopped = false;
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));

@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDb } from '../src/db.js';
 import { scoreSubmission } from '../src/scoring.js';
-import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, startWorker, removeStaleContainers, spawnRunner as dockerRunner, io } from '../src/judge.js';
+import { nextQueued, requeueStuck, enqueueRejudge, hasPending, judgeSubmission, compileChecker, runCode, startWorker, removeStaleContainers, spawnRunner as dockerRunner, io } from '../src/judge.js';
 
 const skip = spawnSync('docker', ['info']).status !== 0 && 'docker not running';
 const G = [{ dir: 'sample', points: 0, tests: 1, sample: true }, { dir: 'sub1', points: 40, tests: 2, sample: false }, { dir: 'sub2', points: 60, tests: 2, sample: false }];
@@ -217,4 +217,12 @@ test('end-to-end AC through docker', { skip }, async () => {
     assert.deepEqual([s.status, s.verdict, s.score], ['done', 'AC', 100]);
     assert.equal(JSON.parse(s.results).length, 2);
   } finally { rmSync(dd, { recursive: true, force: true }); }
+});
+
+test('runCode with docker: custom input comes back as output, samples compare', { skip }, async () => {
+  const p = { time_ms: 1000, memory_mb: 256 };
+  const r = await runCode(p, { lang: 'py3', source: 'print(input())', tests: [{ in: 'xin chao\n', out: null }, { in: '7\n', out: '7\n' }, { in: '7\n', out: '8\n' }] }, {});
+  assert.deepEqual(r.results.map((x) => x.v), ['WA', 'AC', 'WA']);
+  assert.equal(r.results[0].out, 'xin chao\n');
+  assert.ok((await runCode(p, { lang: 'cpp17', source: 'int main(){', tests: [{ in: '' }] })).compile_log);
 });

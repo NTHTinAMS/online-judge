@@ -159,6 +159,38 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
 });
 
+// "Chạy thử": samples (read from the statement) or the student's own input, run at once; nothing is submitted.
+const runOut = document.getElementById('run-out'), runIn = document.getElementById('run-in');
+const runBtns = [...wb.querySelectorAll('.run-btns button')];
+const VERD = { AC: 'Đúng', WA: 'Sai', TLE: 'Quá thời gian', MLE: 'Quá bộ nhớ', RE: 'Lỗi khi chạy', IE: 'Lỗi máy chấm' };
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
+async function run(tests, names) {
+  if (runBtns[0].disabled) return;
+  if (!ta.value.trim()) return show('Mã nguồn đang trống.', true);
+  runBtns.forEach((b) => { b.disabled = true; });
+  runOut.replaceChildren(el('p', 'Đang chạy…'));
+  try {
+    const r = await fetch(`/problems/${encodeURIComponent(code)}/run`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lang: lang.value, source: ta.value, tests }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) runOut.replaceChildren(el('p', j.error ?? 'Không chạy được, hãy thử lại.', 'bad'));
+    else if (j.compile_log != null) runOut.replaceChildren(el('h4', 'Lỗi biên dịch', 'bad'), el('pre', j.compile_log));
+    else runOut.replaceChildren(...j.results.flatMap((x, i) => {
+      const custom = tests[i].out == null, ran = custom && (x.v === 'AC' || x.v === 'WA');
+      const out = x.out ?? (x.v === 'AC' ? (tests[i].out ?? '') : '');
+      return [el('h4', `${names[i]}: ${ran ? 'Đã chạy' : VERD[x.v] ?? x.v} · ${x.time_ms} ms`, ran || x.v === 'AC' ? '' : 'bad'),
+        el('pre', out || '(không in gì)'), ...(!custom && x.v !== 'AC' ? [el('h4', 'Output mong đợi'), el('pre', tests[i].out)] : [])];
+    }));
+  } catch { runOut.replaceChildren(el('p', 'Mất kết nối, hãy thử lại.', 'bad')); }
+  runBtns.forEach((b) => { b.disabled = false; });
+}
+document.getElementById('run-samples')?.addEventListener('click', () => {
+  const s = [...document.querySelectorAll('.sample')].map((d) => d.querySelectorAll('pre'));
+  run(s.map(([i, o]) => ({ in: i.textContent, out: o.textContent })), s.map((_, i) => `Ví dụ ${i + 1}`));
+});
+document.getElementById('run-custom')?.addEventListener('click', () => run([{ in: runIn.value }], ['Input của bạn']));
+
 // Live panel: poll every 700 ms until done; swap only when the HTML changed so finished
 // segments do not replay their draw-in. Status changes are announced through #judge-say.
 const words = (el) => el.innerText.replace(/\s+/g, ' ').trim();

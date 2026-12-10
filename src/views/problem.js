@@ -65,6 +65,11 @@ export function problemPage({ user, problem, samples, stats, sub, contest = null
     <div class="ed-grip" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Kéo để đổi chiều cao ô soạn thảo"></div>
     <p class="sr" id="ed-keys">Phím Tab chèn 4 dấu cách; nhấn Esc rồi Tab để rời ô soạn thảo. Ctrl Enter để nộp bài.</p>`
       : html`<pre class="code" aria-label="Mã nguồn (chỉ đọc)"><code><span class="l"><span class="cm">// Đăng nhập để viết code và nộp bài.</span></span><span class="l"><span class="cm">// Bạn vẫn đọc được toàn bộ đề bài khi chưa đăng nhập.</span></span></code></pre>`}
+    ${user ? html`<details class="runbox"><summary>Chạy thử</summary>
+      <label class="sr" for="run-in">Input tự nhập</label><textarea class="input" id="run-in" rows="4" spellcheck="false" placeholder="Nhập input để chạy thử…"></textarea>
+      <div class="run-btns">${samples.length ? html`<button class="btn btn-sec" type="button" id="run-samples">Chạy ${samples.length} ví dụ</button>` : ''}<button class="btn btn-sec" type="button" id="run-custom">Chạy input này</button></div>
+      <div class="run-out" id="run-out" role="status"></div>
+    </details>` : ''}
     <div class="ed-actions">
       ${user ? html`<span class="ed-hint" id="ed-msg" role="status">Nộp nhiều lần cũng được, điểm lấy lần cao nhất.</span>
       <button class="btn btn-pri" type="button" id="submit">Nộp bài <kbd>Ctrl ↵</kbd></button>`

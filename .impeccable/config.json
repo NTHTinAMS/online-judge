@@ -58,5 +58,12 @@
         "reason": "Claude triage: fixed-height verdict chips and table cells centre their text by height and cell padding; the board card insets via cell padding; detector misreads them"
       }
     ]
+  },
+  "hook": {
+    "enabled": false,
+    "limits": {
+      "maxFindings": 5,
+      "maxChars": 8000
+    }
   }
 }

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { startTestServer, makeZip } from './helpers.js';
 import { renderNetwork } from '../src/views/network.js';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const H = 3600000;
@@ -53,8 +53,8 @@ test('renderNetwork: TLE at sub2 test 2, skips after it, judging marks the next 
 
 const ZIP = makeZip([['sample/1.in', '5 6\n1 5 2 4 3\n'], ['sample/1.out', '6\n'], ['sub1/1.in', '1'], ['sub1/1.out', '1'], ['sub2/1.in', '2'], ['sub2/1.out', '2']]);
 
-async function setup() {
-  const s = await startTestServer();
+async function setup(opts) {
+  const s = await startTestServer(opts);
   const teacher = s.signup('teacher', { setter: true });
   const alice = s.signup('alice');
   const bob = s.signup('bob');
@@ -214,5 +214,38 @@ test('sample output and the prefilled latest source are escaped', async () => {
     assert.doesNotMatch(page, /<script>bad/);
     assert.match(page, /&lt;script&gt;bad\(\)&lt;\/script&gt;/);
     assert.match(page, /&lt;\/textarea&gt;&lt;script&gt;/);
+  } finally { await t.close(); }
+});
+
+test('run: checks like submit, runs given tests as one per-test sample group, stores nothing', async () => {
+  let job, tests;
+  const spawnRunner = async function* (a) {
+    job = JSON.parse(readFileSync(join(a.jobDir, 'job.json'), 'utf8'));
+    tests = [1, 2].map((n) => readFileSync(join(a.problemDir, 'tests', 'run', `${n}.in`), 'utf8') + '|' + readFileSync(join(a.problemDir, 'tests', 'run', `${n}.out`), 'utf8'));
+    yield { compile: 'ok' };
+    yield { g: 0, t: 1, v: 'AC', time_ms: 3, mem_kb: 1, note: '' };
+    yield { g: 0, t: 2, v: 'WA', time_ms: 4, mem_kb: 1, note: '', out: 'hi\n' };
+    yield { done: true };
+  };
+  const t = await setup({ spawnRunner });
+  try {
+    await t.addProblem('CAPDOI', 'Cặp đôi');
+    const run = (o, as = t.alice) => t.req('/problems/CAPDOI/run', { as, method: 'POST', body: JSON.stringify(o), headers: { 'content-type': 'application/json' } });
+    const good = { lang: 'py3', source: 'print(input())', tests: [{ in: '1\n', out: '1\n' }, { in: 'hi\n' }] };
+    assert.equal((await run(good, null)).status, 401);
+    assert.equal((await run({ ...good, lang: 'java' })).status, 400);
+    assert.equal((await run({ ...good, tests: [] })).status, 400);
+    assert.equal((await run({ ...good, tests: Array(11).fill({ in: '' }) })).status, 400);
+    assert.equal((await run({ ...good, tests: [{ in: 5 }] })).status, 400);
+    const ok = await run(good);
+    assert.equal(ok.status, 200);
+    const j = await ok.json();
+    assert.deepEqual(j.results.map((x) => x.v), ['AC', 'WA']);
+    assert.equal(j.results[1].out, 'hi\n');
+    assert.deepEqual(job.groups, [{ dir: 'run', tests: 2, sample: true, batch: false }]);
+    assert.equal(job.checker, false);
+    assert.deepEqual(tests, ['1\n|1\n', 'hi\n|']);
+    assert.equal(t.db.prepare('SELECT COUNT(*) n FROM submissions').get().n, 0);
+    assert.match(await (await t.req('/problems/CAPDOI', { as: t.alice })).text(), /id="run-samples"/);
   } finally { await t.close(); }
 });

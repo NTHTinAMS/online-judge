@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { send, json, readBody, notFound } from '../router.js';
 import { canViewProblem, submitContestId, canSeeSubmission, contestState } from '../access.js';
-import { hasPending } from '../judge.js';
+import { hasPending, runCode } from '../judge.js';
 import { contestBoard, maxPoints } from '../scoring.js';
 import { contestStrip, stripState } from '../views/components.js';
 import { problemList, problemPage, LANGS } from '../views/problem.js';
@@ -30,6 +30,26 @@ function showProblem(ctx, p, contest = null) {
   // panel: the viewer's latest submission on this problem, practice or contest alike
   const sub = user ? db.prepare('SELECT * FROM submissions WHERE user_id=? AND problem_id=? ORDER BY id DESC LIMIT 1').get(user.id, p.id) ?? null : null;
   send(ctx.res, 200, problemPage({ user, problem: p, samples: samplesOf(ctx.dataDir, p), stats: { solved: solvedBy(rows, maxOf(p)), tried: rows.length }, sub, contest }));
+}
+
+// Each run is a container started while the request waits; more at once would steal CPU from the judge worker (false TLEs).
+// shortcut: in-memory, one server process only; move to a queue if runs ever need to survive restarts or scale out
+const running = new Set(), MAX_RUNS = 2;
+
+// Shared checks of submit and run: login, problem visible, JSON body, language, source size.
+async function readCode(ctx, limit) {
+  const { db, user } = ctx;
+  if (!user) return { status: 401, error: 'Bạn cần đăng nhập để nộp bài' };
+  const p = db.prepare('SELECT * FROM problems WHERE code=?').get(ctx.params.code);
+  if (!p || !canViewProblem(db, user, p, ctx.now)) return { status: 404, error: 'Không tìm thấy bài tập' };
+  let body = null;
+  try { body = JSON.parse(await readBody(ctx.req, limit)); } catch (e) { if (e?.status) throw e; }
+  if (!body || typeof body !== 'object') return { status: 400, error: 'Dữ liệu gửi lên không hợp lệ' };
+  const { lang, source } = body;
+  if (!LANGS.includes(lang)) return { status: 400, error: 'Ngôn ngữ không hợp lệ' };
+  if (typeof source !== 'string' || !source.trim()) return { status: 400, error: 'Mã nguồn đang trống' };
+  if (Buffer.byteLength(source) > 64 * 1024) return { status: 400, error: 'Mã nguồn quá dài (tối đa 64 KB)' };
+  return { p, body, lang, source };
 }
 
 export function register(router) {
@@ -67,22 +87,33 @@ export function register(router) {
 
   router.post('/problems/:code/submit', async (ctx) => {
     const { db, user, res } = ctx;
-    if (!user) return json(res, { error: 'Bạn cần đăng nhập để nộp bài' }, 401);
-    const p = db.prepare('SELECT * FROM problems WHERE code=?').get(ctx.params.code);
-    if (!p || !canViewProblem(db, user, p, ctx.now)) return json(res, { error: 'Không tìm thấy bài tập' }, 404);
-    let body = null;
-    try { body = JSON.parse(await readBody(ctx.req, 256 * 1024)); } catch (e) { if (e?.status) throw e; }
-    if (!body || typeof body !== 'object') return json(res, { error: 'Dữ liệu gửi lên không hợp lệ' }, 400);
-    const { lang, source } = body; // body.contest_id is ignored: the tag comes from submitContestId only
-    if (!LANGS.includes(lang)) return json(res, { error: 'Ngôn ngữ không hợp lệ' }, 400);
-    if (typeof source !== 'string' || !source.trim()) return json(res, { error: 'Mã nguồn đang trống' }, 400);
-    if (Buffer.byteLength(source) > 64 * 1024) return json(res, { error: 'Mã nguồn quá dài (tối đa 64 KB)' }, 400);
+    const r = await readCode(ctx, 256 * 1024);
+    if (r.error) return json(res, { error: r.error }, r.status);
+    const { p, lang, source } = r; // body.contest_id is ignored: the tag comes from submitContestId only
     if (!JSON.parse(p.groups).length) return json(res, { error: 'Bài này chưa có bộ test, hãy quay lại sau' }, 400);
     // no await between the check and the insert: node:sqlite is synchronous, so this cannot race
     if (hasPending(db, user.id)) return json(res, { error: 'Bài trước của bạn vẫn đang chấm' }, 400);
     const { lastInsertRowid } = db.prepare('INSERT INTO submissions(user_id,problem_id,contest_id,lang,source,created_at) VALUES(?,?,?,?,?,?)')
       .run(user.id, p.id, submitContestId(db, user, p, ctx.now), lang, source, ctx.now);
     json(res, { id: Number(lastInsertRowid) });
+  });
+
+  // "Chạy thử": runs the code on the given tests (samples or the student's own input) right away; nothing is stored.
+  router.post('/problems/:code/run', async (ctx) => {
+    const { user, res } = ctx;
+    const r = await readCode(ctx, 1024 * 1024);
+    if (r.error) return json(res, { error: r.error }, r.status);
+    const tests = r.body.tests;
+    if (!Array.isArray(tests) || !tests.length || tests.length > 10 || !tests.every((t) => t && typeof t.in === 'string' && (t.out == null || typeof t.out === 'string'))
+      || tests.reduce((n, t) => n + Buffer.byteLength(t.in) + Buffer.byteLength(t.out ?? ''), 0) > 512 * 1024)
+      return json(res, { error: 'Input chạy thử không hợp lệ (tối đa 10 test, 512 KB)' }, 400);
+    if (running.has(user.id)) return json(res, { error: 'Lần chạy trước của bạn chưa xong' }, 429);
+    if (running.size >= MAX_RUNS) return json(res, { error: 'Máy chấm đang bận, hãy thử lại sau vài giây' }, 429);
+    running.add(user.id);
+    try {
+      const out = await runCode(r.p, { lang: r.lang, source: r.source, tests: tests.map((t) => ({ in: t.in, out: t.out ?? null })) }, { spawnRunner: ctx.spawnRunner });
+      json(res, out, out.error ? 500 : 200);
+    } finally { running.delete(user.id); }
   });
 
   router.get('/submissions/:id/panel', (ctx) => {
